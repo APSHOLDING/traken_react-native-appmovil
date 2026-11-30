@@ -15,9 +15,8 @@ export type ApiEnvironment = 'sandbox' | 'production';
 
 export const DEFAULT_ENVIRONMENT: ApiEnvironment = 'sandbox';
 
-// Liberado: ya se puede iniciar sesion en Produccion (datos reales). Si hiciera
-// falta volver a bloquearlo, basta ponerlo en `false` y publicar.
-export const PRODUCTION_UNLOCKED = true;
+// Login de producción bloqueado temporalmente; poner en `true` para liberarlo.
+export const PRODUCTION_UNLOCKED = false;
 
 export const SITE_BASE_URLS: Record<ApiEnvironment, string> = {
   sandbox: 'https://traken.mx/sandbox',
