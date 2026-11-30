@@ -4,6 +4,7 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -39,6 +40,8 @@ const L = {
 
 export default function LoginScreen() {
   const { login, isAuthenticating, error, clearError, environment, setEnvironment } = useAuth();
+  const productionLoginDisabled = environment === 'production' && !PRODUCTION_UNLOCKED;
+  const [disabledNoticeDismissed, setDisabledNoticeDismissed] = useState(false);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -51,6 +54,7 @@ export default function LoginScreen() {
 
   const doLogin = React.useCallback(
     async (u: string, p: string, fromSaved = false) => {
+      if (productionLoginDisabled) return false;
       const ok = await login(u.trim(), p);
       if (ok) {
         // "Recordar mi contraseña" lo elige la persona; se guarda cifrada solo en este telefono.
@@ -64,12 +68,13 @@ export default function LoginScreen() {
       }
       return ok;
     },
-    [login, remember]
+    [login, remember, productionLoginDisabled]
   );
 
   // El correo se recuerda siempre; la contraseña solo si la persona lo eligio (almacen cifrado del telefono).
   // Con huella disponible se ofrece "Entrar con huella" (y se pide sola al abrir); sin huella se precarga la contraseña.
   React.useEffect(() => {
+    if (productionLoginDisabled) return;
     (async () => {
       const [bio, rem, lastMail] = await Promise.all([isBiometricAvailable(), getRememberedLogin(), getLastEmail()]);
       setBioOk(bio);
@@ -109,7 +114,6 @@ export default function LoginScreen() {
     ]).start();
   }, []);
 
-  const productionLoginDisabled = environment === 'production' && !PRODUCTION_UNLOCKED;
   const canSubmit = !productionLoginDisabled && username.trim().length > 0 && password.length > 0 && !isAuthenticating;
 
   const handlePressIn = () => Animated.spring(pressScale, { toValue: 0.97, useNativeDriver: true, speed: 40 }).start();
@@ -121,7 +125,7 @@ export default function LoginScreen() {
   };
 
   const handleBiometric = async () => {
-    if (!saved || isAuthenticating) return;
+    if (!saved || isAuthenticating || productionLoginDisabled) return;
     if (await authenticateBiometric('Entra a Traken')) await doLogin(saved.email, saved.password, true);
   };
 
@@ -322,11 +326,49 @@ export default function LoginScreen() {
       </SafeAreaView>
 
       <ForgotPasswordModal visible={showForgot} initialEmail={username.includes('@') ? username : ''} onClose={() => setShowForgot(false)} />
+      <Modal
+        visible={productionLoginDisabled && !disabledNoticeDismissed}
+        transparent
+        onRequestClose={() => setDisabledNoticeDismissed(true)}
+      >
+        <SafeAreaView style={styles.disabledOverlay}>
+          <View style={styles.disabledCard} accessibilityViewIsModal>
+            <ScrollView contentContainerStyle={styles.disabledContent}>
+              <View style={styles.disabledIcon} accessible={false}>
+                <Ionicons name="lock-closed" size={56} color={L.ink} />
+              </View>
+              <Text style={styles.disabledTitle} accessibilityRole="header">
+                Acceso temporalmente deshabilitado
+              </Text>
+              <Text style={styles.disabledDescription}>
+                El acceso a Traken en producción está deshabilitado por el momento. No es un problema con tu cuenta ni con tu contraseña.
+              </Text>
+              <Text style={styles.disabledDescription}>
+                Para más información, contacta al área de IT.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setDisabledNoticeDismissed(true)}
+                style={({ pressed }) => [styles.disabledButton, pressed && { opacity: 0.8 }]}
+              >
+                <Text style={styles.buttonText}>Entendido</Text>
+              </Pressable>
+            </ScrollView>
+          </View>
+        </SafeAreaView>
+      </Modal>
     </LinearGradient>
   );
 }
 
 const styles = StyleSheet.create({
+  disabledOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.8)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  disabledCard: { width: '100%', maxWidth: 480, maxHeight: '90%', backgroundColor: colors.white, borderRadius: 28, overflow: 'hidden' },
+  disabledContent: { padding: 28, alignItems: 'center', gap: 24 },
+  disabledIcon: { width: 112, height: 112, borderRadius: 56, backgroundColor: L.field, alignItems: 'center', justifyContent: 'center' },
+  disabledTitle: { color: L.ink, fontSize: 30, fontWeight: '800', textAlign: 'center' },
+  disabledDescription: { color: L.muted, fontSize: 17, lineHeight: 26, textAlign: 'center' },
+  disabledButton: { alignSelf: 'stretch', minHeight: 52, padding: 16, borderRadius: 16, backgroundColor: L.ink, alignItems: 'center', justifyContent: 'center' },
   flex: { flex: 1 },
   halo1: { position: 'absolute', top: -90, right: -70, width: 260, height: 260, borderRadius: 130, backgroundColor: 'rgba(32,185,177,0.13)' },
   halo2: { position: 'absolute', bottom: -110, left: -90, width: 300, height: 300, borderRadius: 150, backgroundColor: 'rgba(22,33,77,0.07)' },
