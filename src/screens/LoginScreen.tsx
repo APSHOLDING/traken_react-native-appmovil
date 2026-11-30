@@ -198,7 +198,7 @@ export default function LoginScreen() {
               <Text style={styles.welcome}>{saved ? `Hola de nuevo` : 'Bienvenido'}</Text>
               <Text style={styles.welcomeSub}>
                 {productionLoginDisabled
-                  ? 'El inicio de sesión en producción está temporalmente deshabilitado.'
+                  ? 'El acceso se habilitará cuando todos hayan descargado e instalado la app.'
                   : saved
                     ? saved.email
                     : 'Inicia sesión para continuar tu operación'}
@@ -341,10 +341,10 @@ export default function LoginScreen() {
                 Acceso temporalmente deshabilitado
               </Text>
               <Text style={styles.disabledDescription}>
-                El acceso a Traken en producción está deshabilitado por el momento. No es un problema con tu cuenta ni con tu contraseña.
+                Estamos esperando a que todos descarguen e instalen la app. Hasta entonces, el acceso a Traken permanecerá deshabilitado.
               </Text>
               <Text style={styles.disabledDescription}>
-                Para más información, contacta al área de IT.
+                Cuando todos la tengan instalada, habilitaremos el acceso para comenzar a usarla juntos.
               </Text>
               <Pressable
                 accessibilityRole="button"
