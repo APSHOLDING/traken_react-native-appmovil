@@ -181,6 +181,11 @@ export interface OpenOrderDTO {
   date_in: string | null;
   type_airline: string;
   es_prueba: boolean;
+  habs?: number;
+  adultos?: number;
+  ninos?: number;
+  infantes?: number;
+  hoteles?: string[];
 }
 
 export interface OpenOrdersResponse {
