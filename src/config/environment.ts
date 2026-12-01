@@ -16,7 +16,7 @@ export type ApiEnvironment = 'sandbox' | 'production';
 export const DEFAULT_ENVIRONMENT: ApiEnvironment = 'sandbox';
 
 // Login de producción bloqueado temporalmente; poner en `true` para liberarlo.
-export const PRODUCTION_UNLOCKED = false;
+export const PRODUCTION_UNLOCKED = true;
 
 export const SITE_BASE_URLS: Record<ApiEnvironment, string> = {
   sandbox: 'https://traken.mx/sandbox',
