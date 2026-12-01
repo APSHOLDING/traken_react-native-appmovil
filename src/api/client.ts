@@ -1477,6 +1477,12 @@ export interface AnyOrderDTO {
   type_airline: string;
   /** O.S. marcada como PRUEBA (test). */
   es_prueba?: boolean;
+  /** Resumen de la O.S. (llega del servidor actualizado; si falta, la tarjeta no lo muestra). */
+  habs?: number;
+  adultos?: number;
+  ninos?: number;
+  infantes?: number;
+  hoteles?: string[];
 }
 
 export interface AllOrdersResponse {
