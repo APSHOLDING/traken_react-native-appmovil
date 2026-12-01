@@ -514,6 +514,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
                       <SelectField
                         label="Aerolínea"
                         placeholder="Seleccionar aerolínea"
+                        emptyText="No hay aerolíneas activas en esta estación. Pide al área de IT que la active en el administrador de Traken."
                         options={airlines.map((a) => ({ id: a.id, label: a.name }))}
                         selectedId={airlineId}
                         onSelect={setAirlineId}

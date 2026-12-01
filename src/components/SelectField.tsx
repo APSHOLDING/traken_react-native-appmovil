@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '../components/Ionicons';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -41,6 +42,19 @@ export default function SelectField({
   const styles = useThemedStyles(makeStyles);
   const [visible, setVisible] = useState(false);
   const [query, setQuery] = useState('');
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+
+  // La hoja sube con el teclado y nunca queda tapada ni deja franjas: se calcula el espacio real disponible.
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates?.height ?? 0));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   const selected = options.find((o) => o.id === selectedId);
   const filtered = useMemo(() => {
@@ -63,10 +77,13 @@ export default function SelectField({
         <Ionicons name="chevron-down" size={16} color={p.textMuted} />
       </Pressable>
 
-      <Modal visible={visible} animationType="slide" transparent onRequestClose={() => setVisible(false)}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <Modal visible={visible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={() => setVisible(false)}>
+        <View style={styles.flex}>
           <Pressable style={styles.overlay} onPress={() => setVisible(false)}>
-            <Pressable style={[styles.sheet, p.shadowCard]} onPress={(e) => e.stopPropagation()}>
+            <Pressable
+              style={[styles.sheet, p.shadowCard, { maxHeight: Math.round((height - kb) * 0.85), marginBottom: kb, paddingBottom: kb > 0 ? 12 : Math.max(insets.bottom, 12) + 8 }]}
+              onPress={(e) => e.stopPropagation()}
+            >
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>{label}</Text>
                 <Pressable onPress={() => setVisible(false)} hitSlop={10}>
@@ -81,10 +98,14 @@ export default function SelectField({
                   placeholder="Buscar..."
                   placeholderTextColor={p.placeholder}
                   style={styles.searchInput}
-                  autoFocus
+                  autoFocus={options.length > 6} // con pocas opciones no se abre el teclado: la lista se ve completa
                   autoCapitalize="none"
                 />
               </View>
+              <Text style={styles.count}>
+                {filtered.length} {filtered.length === 1 ? 'opción' : 'opciones'}
+                {query.trim() && filtered.length !== options.length ? ` de ${options.length}` : ''}
+              </Text>
               <FlatList
                 data={filtered}
                 keyExtractor={(o) => String(o.id)}
@@ -109,7 +130,7 @@ export default function SelectField({
               />
             </Pressable>
           </Pressable>
-        </KeyboardAvoidingView>
+        </View>
       </Modal>
     </>
   );
@@ -139,8 +160,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingTop: 16,
     paddingHorizontal: 16,
     paddingBottom: 24,
-    maxHeight: '80%',
-    minHeight: '45%',
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -162,6 +181,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     marginBottom: 12,
   },
   searchInput: { flex: 1, color: p.text, fontSize: 14 },
+  count: { color: p.textMuted, fontSize: 11.5, fontWeight: '700', marginBottom: 6, marginLeft: 2 },
   list: { flexGrow: 0 },
   listContent: { paddingBottom: 10 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 30 },
