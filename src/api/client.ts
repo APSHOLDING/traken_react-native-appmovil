@@ -671,10 +671,33 @@ export async function getCreateOrderAirlines(idAirport: number): Promise<CreateO
   return data;
 }
 
+/** Misma clave para 'Hotel X', 'HOTEL  X' o 'Hótel X': sirve para no mostrar el mismo hotel dos veces. */
+const hotelKey = (n: string) =>
+  n
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, ' ')
+    .trim();
+
 export async function getCreateOrderHotels(idAirport: number): Promise<CreateOrderCatalogResponse> {
   const { data } = await api.get<CreateOrderCatalogResponse>('/orders/createOrderHotels.php', {
     params: { id_airport: idAirport },
   });
+  // Quita repetidos (mismo nombre sin importar mayusculas/acentos/espacios); se queda el primero (id menor) y se ordena A-Z.
+  if (data?.ok && Array.isArray(data.hotels)) {
+    const vistos = new Set<string>();
+    data.hotels = data.hotels
+      .slice()
+      .sort((x, y) => x.id - y.id)
+      .filter((h) => {
+        const k = hotelKey(h.name);
+        if (!k || vistos.has(k)) return !k;
+        vistos.add(k);
+        return true;
+      })
+      .sort((x, y) => x.name.trim().localeCompare(y.name.trim(), 'es', { sensitivity: 'base' }));
+  }
   return data;
 }
 
