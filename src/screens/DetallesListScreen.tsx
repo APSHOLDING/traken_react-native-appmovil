@@ -218,6 +218,22 @@ export default function DetallesListScreen({ navigation }: Props) {
                         <Text style={styles.rowText}>{item.date_in}</Text>
                       </View>
                     ) : null}
+                    {item.flight ? (
+                      <View style={styles.rowItem}>
+                        <Ionicons name="navigate-outline" size={13} color={p.textMuted} />
+                        <Text style={styles.rowText}>Vuelo {item.flight}</Text>
+                      </View>
+                    ) : null}
+                    {item.event_name ? (
+                      <View style={styles.rowItem}>
+                        <Ionicons name="flag-outline" size={13} color={p.textMuted} />
+                        <Text style={styles.rowText}>{item.event_name}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 6, gap: 2 }}>
+                    <Text style={{ color: p.accent, fontSize: 12, fontWeight: '800' }}>Ver detalle</Text>
+                    <Ionicons name="chevron-forward" size={14} color={p.accent} />
                   </View>
                 </Pressable>
               );
