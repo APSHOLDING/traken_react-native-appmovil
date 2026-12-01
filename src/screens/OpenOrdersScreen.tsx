@@ -330,6 +330,21 @@ export default function OpenOrdersScreen({ navigation }: Props) {
                   </View>
                 ) : null}
               </View>
+              {item.habs ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                  <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '700' }}>{item.habs} hab.</Text>
+                  {item.adultos ? <Text style={[sumChip, { backgroundColor: '#e0f2fe', color: '#075985' }]}>{item.adultos} adulto{item.adultos === 1 ? '' : 's'}</Text> : null}
+                  {item.ninos ? <Text style={[sumChip, { backgroundColor: '#fef3c7', color: '#92400e' }]}>{item.ninos} niño{item.ninos === 1 ? '' : 's'}</Text> : null}
+                  {item.infantes ? <Text style={[sumChip, { backgroundColor: '#fce7f3', color: '#9d174d' }]}>{item.infantes} infante{item.infantes === 1 ? '' : 's'}</Text> : null}
+                </View>
+              ) : null}
+              {item.hoteles && item.hoteles.length ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                  {item.hoteles.map((h) => (
+                    <Text key={h} style={[sumChip, { backgroundColor: '#f1f5f9', color: '#334155' }]} numberOfLines={1}>{h}</Text>
+                  ))}
+                </View>
+              ) : null}
               <View style={styles.actions}>
                 <Pressable
                   style={[styles.actionBtn, styles.actionAdd]}
@@ -396,6 +411,8 @@ export default function OpenOrdersScreen({ navigation }: Props) {
     </LinearGradient>
   );
 }
+
+const sumChip = { fontSize: 11.5, fontWeight: '700' as const, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' as const };
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   flex: { flex: 1 },
