@@ -218,6 +218,37 @@ export default function DetallesListScreen({ navigation }: Props) {
                         <Text style={styles.rowText}>{item.date_in}</Text>
                       </View>
                     ) : null}
+                    {item.flight ? (
+                      <View style={styles.rowItem}>
+                        <Ionicons name="navigate-outline" size={13} color={p.textMuted} />
+                        <Text style={styles.rowText}>Vuelo {item.flight}</Text>
+                      </View>
+                    ) : null}
+                    {item.event_name ? (
+                      <View style={styles.rowItem}>
+                        <Ionicons name="flag-outline" size={13} color={p.textMuted} />
+                        <Text style={styles.rowText}>{item.event_name}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {item.habs ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 8 }}>
+                      <Text style={{ color: p.textMuted, fontSize: 12, fontWeight: '700' }}>{item.habs} hab.</Text>
+                      {item.adultos ? <Text style={[sumChip, { backgroundColor: '#e0f2fe', color: '#075985' }]}>{item.adultos} adulto{item.adultos === 1 ? '' : 's'}</Text> : null}
+                      {item.ninos ? <Text style={[sumChip, { backgroundColor: '#fef3c7', color: '#92400e' }]}>{item.ninos} niño{item.ninos === 1 ? '' : 's'}</Text> : null}
+                      {item.infantes ? <Text style={[sumChip, { backgroundColor: '#fce7f3', color: '#9d174d' }]}>{item.infantes} infante{item.infantes === 1 ? '' : 's'}</Text> : null}
+                    </View>
+                  ) : null}
+                  {item.hoteles && item.hoteles.length ? (
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                      {item.hoteles.map((h) => (
+                        <Text key={h} style={[sumChip, { backgroundColor: '#f1f5f9', color: '#334155' }]} numberOfLines={1}>{h}</Text>
+                      ))}
+                    </View>
+                  ) : null}
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 6, gap: 2 }}>
+                    <Text style={{ color: p.accent, fontSize: 12, fontWeight: '800' }}>Ver detalle</Text>
+                    <Ionicons name="chevron-forward" size={14} color={p.accent} />
                   </View>
                 </Pressable>
               );
@@ -228,6 +259,8 @@ export default function DetallesListScreen({ navigation }: Props) {
     </LinearGradient>
   );
 }
+
+const sumChip = { fontSize: 11.5, fontWeight: '700' as const, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, overflow: 'hidden' as const };
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginBottom: 10 },
