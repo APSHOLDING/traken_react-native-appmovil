@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import type { ComponentProps } from 'react';
@@ -181,13 +181,30 @@ export default function HomeScreen({ navigation }: Props) {
         Alert.alert('No se pudo abrir', res.error ?? 'Intenta de nuevo.');
         return;
       }
+      const fullUrl = `${getSiteBaseUrl()}${res.url}`;
+      // Opcion 1 (la mas confiable): abrir/descargar en el navegador del telefono, donde el PDF se ve y se guarda en Descargas.
+      const choice = await new Promise<'ver' | 'compartir' | 'no'>((resolve) =>
+        Alert.alert('Manual de Operaciones', '¿Qué quieres hacer?', [
+          { text: 'Ver / descargar', onPress: () => resolve('ver') },
+          { text: 'Compartir archivo', onPress: () => resolve('compartir') },
+          { text: 'Cancelar', style: 'cancel', onPress: () => resolve('no') },
+        ], { cancelable: true, onDismiss: () => resolve('no') })
+      );
+      if (choice === 'no') return;
+      if (choice === 'ver') {
+        await Linking.openURL(fullUrl);
+        return;
+      }
       const destination = new File(Paths.cache, 'Manual-Operaciones.pdf');
       if (destination.exists) destination.delete();
-      const task = File.createDownloadTask(`${getSiteBaseUrl()}${res.url}`, destination);
+      const task = File.createDownloadTask(fullUrl, destination);
       const downloaded = await task.downloadAsync();
       if (!downloaded || !downloaded.exists || downloaded.size === 0) {
         throw new Error('empty-download');
       }
+      // Comprueba que de verdad sea un PDF (si el servidor contesto otra cosa, no se comparte un archivo roto).
+      const head = new TextDecoder().decode((await downloaded.bytes()).slice(0, 5));
+      if (head !== '%PDF-') throw new Error('not-pdf');
       const canShare = await Sharing.isAvailableAsync();
       if (canShare) {
         await Sharing.shareAsync(downloaded.uri, { mimeType: 'application/pdf', dialogTitle: 'Manual de Operaciones' });
