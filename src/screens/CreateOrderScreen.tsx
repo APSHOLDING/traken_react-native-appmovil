@@ -302,6 +302,14 @@ export default function CreateOrderScreen({ navigation }: Props) {
   const canSubmit =
     !!idAirport && flight.trim() !== '' && !!eventId && !!airlineId && !!dateIn && !!dateOut && !!hour && !isSaving;
 
+  // Qué falta para poder crear (se muestra encima del botón CREAR para que no quede "apagado" sin explicación)
+  const faltanCampos: string[] = [];
+  if (!idAirport) faltanCampos.push('el aeropuerto');
+  if (idAirport && flight.trim() === '') faltanCampos.push('el número de vuelo');
+  if (idAirport && !eventId) faltanCampos.push('el motivo de la operación');
+  if (idAirport && !airlineId) faltanCampos.push('la aerolínea (al elegirla ya puedes agregar los hoteles)');
+  if (idAirport && airlineId && buildHotelsPayload() === null) faltanCampos.push('el hotel y su disponibilidad');
+
   const doCreate = async (codigoVerif?: string) => {
     if (!idAirport || !eventId || !airlineId) return;
     const hotelsPayload = buildHotelsPayload();
@@ -589,6 +597,13 @@ export default function CreateOrderScreen({ navigation }: Props) {
                 </Pressable>
               </SectionCard>
 
+              {faltanCampos.length > 0 && !isSaving && (
+                <View style={styles.faltaBox}>
+                  <Ionicons name="information-circle" size={18} color={p.warnText} />
+                  <Text style={styles.faltaText}>Para crear la O.S. falta elegir: {faltanCampos.join(', ')}.</Text>
+                </View>
+              )}
+
               <Pressable
                 style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
                 onPress={handleSubmit}
@@ -836,6 +851,19 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   offlineBannerText: { color: p.warnText, fontSize: 11.5, flexShrink: 1, lineHeight: 16 },
   noRooms: { color: p.textMuted, fontSize: 13, marginBottom: 8 },
+  faltaBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: p.warnSoft,
+    borderWidth: 1,
+    borderColor: p.warnBorder,
+    borderRadius: radii.input,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    marginBottom: 12,
+  },
+  faltaText: { color: p.warnText, fontSize: 13, fontWeight: '700', flexShrink: 1, lineHeight: 18 },
   fieldLabel: {
     color: p.textMuted,
     fontSize: 11.5,
