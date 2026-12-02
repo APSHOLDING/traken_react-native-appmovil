@@ -4,6 +4,7 @@ import {
   Animated,
   Image,
   KeyboardAvoidingView,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -327,6 +328,10 @@ export default function LoginScreen() {
               <Text style={styles.helpText}>¿Problemas para entrar? Pide ayuda al área de IT</Text>
             </Pressable>
 
+            <Pressable onPress={() => Linking.openURL('https://traken.mx/privacidad/')} style={styles.privacy} hitSlop={8}>
+              <Text style={styles.privacyText}>Aviso de privacidad</Text>
+            </Pressable>
+
             <Text style={styles.footer}>APS · Above All We Care{version ? `  ·  v${version}` : ''}{actualizacion ? `  ·  ${actualizacion}` : ''}</Text>
             </View>
           </ScrollView>
@@ -444,5 +449,7 @@ const styles = StyleSheet.create({
   trustText: { color: L.muted, fontSize: 11.5, fontWeight: '600' },
   help: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10 },
   helpText: { color: L.muted, fontSize: 12, textDecorationLine: 'underline' },
-  footer: { textAlign: 'center', color: '#94a3b8', fontSize: 11.5, marginTop: 18, letterSpacing: 0.5 },
+  privacy: { alignSelf: 'center', marginTop: 14 },
+  privacyText: { color: L.muted, fontSize: 11.5, textDecorationLine: 'underline' },
+  footer: { textAlign: 'center', color: '#94a3b8', fontSize: 11.5, marginTop: 10, letterSpacing: 0.5 },
 });
