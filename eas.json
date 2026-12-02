@@ -35,6 +35,12 @@
         "buildType": "apk"
       },
       "autoIncrement": true
+    },
+    "production-play": {
+      "extends": "production",
+      "android": {
+        "buildType": "app-bundle"
+      }
     }
   },
   "submit": {

@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
+import * as Updates from 'expo-updates';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -157,6 +158,13 @@ export default function LoginScreen() {
   };
 
   const version = Constants.expoConfig?.version ?? '';
+  // La versión de app.json no cambia con las OTA: la fecha de la actualización
+  // que corre es lo que dice si el teléfono ya tiene lo último.
+  const actualizacion = !Updates.isEnabled
+    ? ''
+    : Updates.isEmbeddedLaunch || !Updates.createdAt
+      ? 'original'
+      : `act. ${Updates.createdAt.toLocaleString('es-MX', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })}`;
 
   return (
     <LinearGradient colors={L.bg} style={styles.flex}>
@@ -319,7 +327,7 @@ export default function LoginScreen() {
               <Text style={styles.helpText}>¿Problemas para entrar? Pide ayuda al área de IT</Text>
             </Pressable>
 
-            <Text style={styles.footer}>APS · Above All We Care{version ? `  ·  v${version}` : ''}</Text>
+            <Text style={styles.footer}>APS · Above All We Care{version ? `  ·  v${version}` : ''}{actualizacion ? `  ·  ${actualizacion}` : ''}</Text>
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
