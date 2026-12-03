@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -77,47 +78,19 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
       setMsg(null);
       try {
         const fileName = `Reporte${firmaMode ? '-PARA-FIRMAR' : ''}-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}-${label.replace(/[^A-Za-z0-9]/g, '')}.xlsx`;
+        const url = getReportDownloadUrl(downloadPath);
 
-        // Usamos el legacy API de principio a fin para que el URI del archivo
-        // en caché sea compatible con readAsStringAsync y el share sheet.
-        const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
-        await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
-        const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(
-          getReportDownloadUrl(downloadPath),
-          cacheUri
-        );
-        const info = await FileSystemLegacy.getInfoAsync(localUri);
-        if (status !== 200 || !info.exists || info.size === 0) {
-          throw new Error('empty-download');
-        }
-
-        // En Android guardamos directo en la carpeta que elija el usuario
-        // (StorageAccessFramework — no requiere WRITE_EXTERNAL_STORAGE deprecated).
-        // Si SAF falla o el usuario cancela el selector, cae al share sheet.
-        let savedViaSaf = false;
         if (Platform.OS === 'android') {
-          try {
-            const { StorageAccessFramework } = FileSystemLegacy;
-            const perm = await StorageAccessFramework.requestDirectoryPermissionsAsync();
-            if (perm.granted) {
-              // Creamos el archivo destino en la carpeta seleccionada y luego
-              // copiamos directo desde el caché — sin pasar por base64 para
-              // evitar corrupción del binario xlsx.
-              const destUri = await StorageAccessFramework.createFileAsync(
-                perm.directoryUri,
-                fileName,
-                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-              );
-              await FileSystemLegacy.copyAsync({ from: localUri, to: destUri });
-              savedViaSaf = true;
-              Alert.alert('Guardado', `"${fileName}" guardado en la carpeta seleccionada.`);
-            }
-          } catch {
-            // SAF no disponible o falló → share sheet como fallback
-          }
-        }
-
-        if (!savedViaSaf) {
+          // En Android abrimos la URL firmada directo en el navegador/download
+          // manager del sistema: descarga el xlsx a Descargas sin SAF ni base64.
+          await Linking.openURL(url);
+        } else {
+          // iOS: descargamos al caché y abrimos el share sheet.
+          const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
+          await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
+          const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
+          const info = await FileSystemLegacy.getInfoAsync(localUri);
+          if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
           const canShare = await Sharing.isAvailableAsync();
           if (canShare) {
             await Sharing.shareAsync(localUri, {
