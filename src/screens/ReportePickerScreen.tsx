@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,7 @@ import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { File, Paths } from 'expo-file-system';
+import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
@@ -82,8 +84,38 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const task = File.createDownloadTask(getReportDownloadUrl(downloadPath), destination);
         const downloaded = await task.downloadAsync();
 
-        if (!downloaded || !downloaded.exists || downloaded.size === 0) {
+        // Un xlsx vacío mínimo pesa ~2 KB; si llega menos probablemente es un
+        // HTML de error (sesión expirada, 403, etc.) que pasó el check size > 0.
+        if (!downloaded || !downloaded.exists || downloaded.size < 1024) {
           throw new Error('empty-download');
+        }
+
+        // En Android guardamos directo en la carpeta que elija el usuario
+        // (normalmente Descargas) usando StorageAccessFramework, que no requiere
+        // permiso WRITE_EXTERNAL_STORAGE deprecated en Android 10+.
+        if (Platform.OS === 'android') {
+          try {
+            const { StorageAccessFramework } = FileSystemLegacy;
+            const perm = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+            if (perm.granted) {
+              const destUri = await StorageAccessFramework.createFileAsync(
+                perm.directoryUri,
+                fileName,
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+              );
+              const content = await FileSystemLegacy.readAsStringAsync(downloaded.uri, {
+                encoding: FileSystemLegacy.EncodingType.Base64,
+              });
+              await StorageAccessFramework.writeAsStringAsync(destUri, content, {
+                encoding: FileSystemLegacy.EncodingType.Base64,
+              });
+              Alert.alert('Guardado', `"${fileName}" guardado en la carpeta seleccionada.`);
+              return;
+            }
+            // El usuario canceló el selector de carpeta → compartir normal
+          } catch {
+            // SAF no disponible → compartir normal
+          }
         }
 
         const canShare = await Sharing.isAvailableAsync();
