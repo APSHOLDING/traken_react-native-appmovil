@@ -100,17 +100,15 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
             const { StorageAccessFramework } = FileSystemLegacy;
             const perm = await StorageAccessFramework.requestDirectoryPermissionsAsync();
             if (perm.granted) {
+              // Creamos el archivo destino en la carpeta seleccionada y luego
+              // copiamos directo desde el caché — sin pasar por base64 para
+              // evitar corrupción del binario xlsx.
               const destUri = await StorageAccessFramework.createFileAsync(
                 perm.directoryUri,
                 fileName,
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
               );
-              const content = await FileSystemLegacy.readAsStringAsync(localUri, {
-                encoding: FileSystemLegacy.EncodingType.Base64,
-              });
-              await StorageAccessFramework.writeAsStringAsync(destUri, content, {
-                encoding: FileSystemLegacy.EncodingType.Base64,
-              });
+              await FileSystemLegacy.copyAsync({ from: localUri, to: destUri });
               savedViaSaf = true;
               Alert.alert('Guardado', `"${fileName}" guardado en la carpeta seleccionada.`);
             }
