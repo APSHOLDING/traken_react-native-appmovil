@@ -15,7 +15,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { File, Paths } from 'expo-file-system';
 import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -78,13 +77,17 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
       setMsg(null);
       try {
         const fileName = `Reporte${firmaMode ? '-PARA-FIRMAR' : ''}-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}-${label.replace(/[^A-Za-z0-9]/g, '')}.xlsx`;
-        const destination = new File(Paths.cache, fileName);
-        if (destination.exists) destination.delete();
 
-        const task = File.createDownloadTask(getReportDownloadUrl(downloadPath), destination);
-        const downloaded = await task.downloadAsync();
-
-        if (!downloaded || !downloaded.exists || downloaded.size === 0) {
+        // Usamos el legacy API de principio a fin para que el URI del archivo
+        // en caché sea compatible con readAsStringAsync y el share sheet.
+        const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
+        await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
+        const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(
+          getReportDownloadUrl(downloadPath),
+          cacheUri
+        );
+        const info = await FileSystemLegacy.getInfoAsync(localUri);
+        if (status !== 200 || !info.exists || info.size === 0) {
           throw new Error('empty-download');
         }
 
@@ -102,7 +105,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
                 fileName,
                 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
               );
-              const content = await FileSystemLegacy.readAsStringAsync(downloaded.uri, {
+              const content = await FileSystemLegacy.readAsStringAsync(localUri, {
                 encoding: FileSystemLegacy.EncodingType.Base64,
               });
               await StorageAccessFramework.writeAsStringAsync(destUri, content, {
@@ -119,7 +122,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         if (!savedViaSaf) {
           const canShare = await Sharing.isAvailableAsync();
           if (canShare) {
-            await Sharing.shareAsync(downloaded.uri, {
+            await Sharing.shareAsync(localUri, {
               mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
               dialogTitle: 'Reporte de pasajeros',
             });
