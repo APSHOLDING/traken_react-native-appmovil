@@ -44,6 +44,12 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {},
+    "production-play": {
+      "android": {
+        "track": "production",
+        "releaseStatus": "completed"
+      }
+    }
   }
 }

@@ -1,9 +1,10 @@
-# Cada push a master (Merge del PR «Release a producción») publica la app de PRODUCCIÓN (perfil/canal production).
+# Cada push a master (Merge del PR «Release a producción») publica la app de PRODUCCIÓN (canal production).
 # También a mano: npx eas-cli workflow:run .eas/workflows/publicar-produccion.yml
-# - Si el código nativo no cambió (misma huella que un APK ya compilado):
+# - Si el código nativo no cambió (misma huella que un AAB ya compilado):
 #   EAS Update; los teléfonos lo bajan solos al abrir la app.
-# - Si cambió (paquetes nativos, permisos, app.json): APK nuevo, que hay que
-#   instalar en los teléfonos (link/QR de EAS).
+# - Si cambió (paquetes nativos, permisos, app.json): AAB nuevo (perfil
+#   production-play) que se sube solo a Google Play, pista Producción. Tras la
+#   revisión de Google, Miradore lo instala por Managed Google Play.
 name: Publicar en producción
 
 on:
@@ -16,28 +17,36 @@ jobs:
     type: fingerprint
     environment: production
 
-  buscar_apk:
-    name: ¿Ya hay APK con esta huella?
+  buscar_aab:
+    name: ¿Ya hay AAB con esta huella?
     needs: [huella]
     type: get-build
     params:
       platform: android
-      profile: production
+      profile: production-play
       fingerprint_hash: ${{ needs.huella.outputs.android_fingerprint_hash }}
 
-  compilar_apk:
-    name: APK nuevo (cambió lo nativo)
-    needs: [buscar_apk]
-    if: ${{ !needs.buscar_apk.outputs.build_id }}
+  compilar_aab:
+    name: AAB nuevo (cambió lo nativo)
+    needs: [buscar_aab]
+    if: ${{ !needs.buscar_aab.outputs.build_id }}
     type: build
     params:
       platform: android
-      profile: production
+      profile: production-play
+
+  subir_a_play:
+    name: Subir a Google Play
+    needs: [compilar_aab]
+    type: submit
+    params:
+      build_id: ${{ needs.compilar_aab.outputs.build_id }}
+      profile: production-play
 
   actualizar:
     name: Actualización por OTA
-    needs: [buscar_apk]
-    if: ${{ needs.buscar_apk.outputs.build_id }}
+    needs: [buscar_aab]
+    if: ${{ needs.buscar_aab.outputs.build_id }}
     type: update
     environment: production
     params:

@@ -13,5 +13,7 @@ Se trabaja en `develop`; `master` es producción y solo recibe el Merge del PR �
 
 - Cada push a `develop` abre o actualiza un solo PR `develop → master` con los commits y si el cambio parece nativo (`.github/workflows/release-pr.yml`). Hacer Merge con **Create a merge commit**.
 - Tras el Merge, `develop` se sincroniza sola con `master` (`.github/workflows/sync-develop.yml`); si hay conflicto lo comenta en el PR.
-- `runtimeVersion` usa `fingerprint`: si la huella nativa ya tiene APK, se publica por OTA; si cambió (paquete nativo, permisos, `app.json`), EAS compila un APK nuevo que hay que instalar a mano (link/QR de EAS).
+- `runtimeVersion` usa `fingerprint`: si la huella nativa ya tiene build, se publica por OTA. Si cambió (paquete nativo, permisos, `app.json`):
+  - pruebas: EAS compila un APK nuevo que hay que instalar a mano (link/QR de EAS);
+  - producción: EAS compila un AAB (perfil `production-play`) y lo sube a Google Play, pista Producción. Tras la revisión de Google, Miradore lo instala por Managed Google Play (la app es privada de la organización). La subida usa la Google Service Account guardada en EAS.
 - Las dos apps conviven en el teléfono: `preview` se instala como «Traken Pruebas» (`mx.apsholding.traken.pruebas`, por `TRAKEN_VARIANTE=pruebas` en el entorno `preview` de EAS; ver `app.config.js`), con franja «PRUEBAS» y contra `traken.mx/sandbox`; `production` es «Traken Mobile» (`mx.apsholding.traken`) contra `traken.mx`. En un build el servidor lo fija el APK (`FIXED_ENVIRONMENT` en `src/config/environment.ts`); el switch Sandbox/Producción del login solo aparece en desarrollo y en la web.
