@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +16,7 @@ import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { File, Paths } from 'expo-file-system';
+import * as FileSystemLegacy from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
@@ -86,14 +88,44 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           throw new Error('empty-download');
         }
 
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) {
-          await Sharing.shareAsync(downloaded.uri, {
-            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            dialogTitle: 'Reporte de pasajeros',
-          });
-        } else {
-          Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
+        // En Android guardamos directo en la carpeta que elija el usuario
+        // (StorageAccessFramework — no requiere WRITE_EXTERNAL_STORAGE deprecated).
+        // Si SAF falla o el usuario cancela el selector, cae al share sheet.
+        let savedViaSaf = false;
+        if (Platform.OS === 'android') {
+          try {
+            const { StorageAccessFramework } = FileSystemLegacy;
+            const perm = await StorageAccessFramework.requestDirectoryPermissionsAsync();
+            if (perm.granted) {
+              const destUri = await StorageAccessFramework.createFileAsync(
+                perm.directoryUri,
+                fileName,
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+              );
+              const content = await FileSystemLegacy.readAsStringAsync(downloaded.uri, {
+                encoding: FileSystemLegacy.EncodingType.Base64,
+              });
+              await StorageAccessFramework.writeAsStringAsync(destUri, content, {
+                encoding: FileSystemLegacy.EncodingType.Base64,
+              });
+              savedViaSaf = true;
+              Alert.alert('Guardado', `"${fileName}" guardado en la carpeta seleccionada.`);
+            }
+          } catch {
+            // SAF no disponible o falló → share sheet como fallback
+          }
+        }
+
+        if (!savedViaSaf) {
+          const canShare = await Sharing.isAvailableAsync();
+          if (canShare) {
+            await Sharing.shareAsync(downloaded.uri, {
+              mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+              dialogTitle: 'Reporte de pasajeros',
+            });
+          } else {
+            Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
+          }
         }
       } catch (e) {
         Alert.alert(
