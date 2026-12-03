@@ -27,6 +27,7 @@ import {
   CreateOrderHotelInput,
   getCreateOrderAirlines,
   getCreateOrderHotels,
+  getOrderDetail,
   getCreateOrderOptions,
   NamedOption,
   StationOption,
@@ -154,6 +155,8 @@ export default function CreateOrderScreen({ navigation }: Props) {
 
   const [isSaving, setIsSaving] = useState(false);
   const [result, setResult] = useState<{ code: string; sc: boolean } | null>(null);
+  // Confirmacion real: despues de crear se consulta al servidor que la O.S. de verdad exista ('ok' / 'fail' / aun verificando).
+  const [verif, setVerif] = useState<'ok' | 'fail' | null>(null);
 
   const [blocked, setBlocked] = useState<{ label: string; date: string } | null>(null);
   const [blockedCode, setBlockedCode] = useState('');
@@ -349,6 +352,12 @@ export default function CreateOrderScreen({ navigation }: Props) {
       setBlockedCode('');
       setBlockedError('');
       setResult({ code: res.code ?? '', sc: !!res.sc });
+      setVerif(null);
+      if (res.folio) {
+        getOrderDetail(res.folio, idAirport)
+          .then((d) => setVerif(d.ok && d.order ? 'ok' : 'fail'))
+          .catch(() => setVerif('fail'));
+      }
     } catch (e) {
       if (codigoVerif) {
         setBlockedError('Sin conexión. Intenta de nuevo.');
@@ -404,6 +413,15 @@ export default function CreateOrderScreen({ navigation }: Props) {
                 <Ionicons name="checkmark-circle" size={44} color={p.ok} />
                 <Text style={styles.resultCode}>ORDEN #{result.code}</Text>
               </View>
+            )}
+            {verif === 'ok' ? (
+              <Text style={{ color: p.ok, fontWeight: '800', textAlign: 'center' }}>✓ Verificada en el servidor: ya aparece en Traken.</Text>
+            ) : verif === 'fail' ? (
+              <Text style={{ color: p.warnText, fontWeight: '800', textAlign: 'center' }}>
+                ⚠️ No pudimos confirmar que se guardó. Revisa en «O.S. abiertas» antes de dar por hecho; si no aparece, créala de nuevo.
+              </Text>
+            ) : (
+              <Text style={{ color: p.textMuted, textAlign: 'center' }}>Verificando en el servidor…</Text>
             )}
             <Pressable style={styles.resultBtn} onPress={resetForm}>
               <Text style={styles.resultBtnText}>Crear otra O.S.</Text>
