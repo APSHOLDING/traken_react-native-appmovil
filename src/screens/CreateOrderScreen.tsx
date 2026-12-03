@@ -336,7 +336,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
 
       if (!res.ok && res.error === 'fecha_bloqueada') {
         if (codigoVerif) {
-          setBlockedError('Código incorrecto. Se envió una alerta y la O.S. no se guardó.');
+          setBlockedError(res.msg && !/fuera del periodo/i.test(res.msg) ? res.msg : 'Código incorrecto. Se envió una alerta y la O.S. no se guardó.');
         } else {
           setBlocked({ label: 'fecha de entrada', date: dateIn });
         }

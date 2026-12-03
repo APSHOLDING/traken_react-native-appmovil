@@ -13,6 +13,7 @@ import {
   setupNotificationTapHandler,
   flushPendingNotification,
 } from '../utils/notificationNavigation';
+import HomeFab from '../components/HomeFab';
 import LoginScreen from '../screens/LoginScreen';
 import ResumenOsScreen from '../screens/ResumenOsScreen';
 import HomeScreen from '../screens/HomeScreen';
@@ -148,6 +149,7 @@ function trackScreen() {
 export default function RootNavigator() {
   const { token, isLoading } = useAuth();
   const theme = useTheme();
+  const [rutaActual, setRutaActual] = React.useState<string | undefined>(undefined);
   // El fondo del navegador sigue el tema: al cambiar de pantalla no parpadea un fondo oscuro.
   const navTheme = React.useMemo(
     () => ({
@@ -172,7 +174,7 @@ export default function RootNavigator() {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={flushPendingNotification} onStateChange={trackScreen}>
+    <NavigationContainer ref={navigationRef} theme={navTheme} onReady={() => { flushPendingNotification(); setRutaActual(navigationRef.getCurrentRoute()?.name); }} onStateChange={() => { trackScreen(); setRutaActual(navigationRef.getCurrentRoute()?.name); }}>
       <Stack.Navigator screenOptions={{ headerShown: false, freezeOnBlur: true }}>
         {token ? (
           <>
@@ -215,6 +217,7 @@ export default function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
         )}
       </Stack.Navigator>
+      {token ? <HomeFab route={rutaActual} accent={theme.accent} /> : null}
     </NavigationContainer>
   );
 }
