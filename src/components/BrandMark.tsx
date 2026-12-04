@@ -1,23 +1,36 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useTheme } from '../context/ThemeContext';
+import Ionicons from './Ionicons';
+import { navigationRef } from '../utils/notificationNavigation';
 
 /**
- * Emblema de Traken (el pulpo-cerebro) para el encabezado de cada pantalla: va en el hueco que queda a la
- * derecha del titulo, del mismo tamano que el boton de volver, asi el titulo sigue centrado. En los estilos
- * oscuros va sobre una insignia blanca para que se lea bien.
+ * Emblema de Traken (el pulpo) en el encabezado de cada pantalla, convertido en boton de "Inicio": lleva una
+ * casita chica en la esquina. Un toque regresa al menu de tarjetas. Mismo tamano que el boton de volver, asi
+ * el titulo sigue centrado. El emblema va sobre fondo blanco para que se lea bien en cualquier estilo.
  */
 export default function BrandMark() {
   const p = useTheme();
   return (
-    <View style={[styles.box, p.isDark && styles.badge]} pointerEvents="none">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Ir al inicio"
+      hitSlop={8}
+      onPress={() => {
+        if (navigationRef.isReady()) navigationRef.navigate('Home' as never);
+      }}
+      style={({ pressed }) => [styles.box, { borderColor: p.cardBorder }, pressed && { opacity: 0.6 }]}
+    >
       <Image source={require('../../assets/logo-mark.png')} style={styles.img} resizeMode="contain" />
-    </View>
+      <View style={[styles.badge, { backgroundColor: p.accent }]}>
+        <Ionicons name="home" size={9} color="#ffffff" />
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  badge: { backgroundColor: '#ffffff', borderRadius: 12 },
-  img: { width: 30, height: 30 },
+  box: { width: 40, height: 40, borderRadius: 12, borderWidth: 1, backgroundColor: '#ffffff', alignItems: 'center', justifyContent: 'center' },
+  img: { width: 28, height: 28 },
+  badge: { position: 'absolute', right: -4, bottom: -4, width: 17, height: 17, borderRadius: 9, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#ffffff' },
 });

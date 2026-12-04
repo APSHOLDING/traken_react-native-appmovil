@@ -13,7 +13,6 @@ import {
   setupNotificationTapHandler,
   flushPendingNotification,
 } from '../utils/notificationNavigation';
-import HomeFab from '../components/HomeFab';
 import LoginScreen from '../screens/LoginScreen';
 import ResumenOsScreen from '../screens/ResumenOsScreen';
 import HomeScreen from '../screens/HomeScreen';
@@ -217,7 +216,6 @@ export default function RootNavigator() {
           <Stack.Screen name="Login" component={LoginScreen} />
         )}
       </Stack.Navigator>
-      {token ? <HomeFab route={rutaActual} accent={theme.accent} /> : null}
     </NavigationContainer>
   );
 }
