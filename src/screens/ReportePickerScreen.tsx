@@ -149,7 +149,13 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         });
         setMsg({ ok: !!res.ok, text: res.msg ?? res.error ?? 'Respuesta inesperada.' });
       } catch (e) {
-        setMsg({ ok: false, text: 'Error de conexión al enviar. Puede tardar unos segundos, intenta de nuevo.' });
+        const srv = (e as any)?.response?.data?.error;
+        setMsg({
+          ok: false,
+          text: typeof srv === 'string' && srv
+            ? srv
+            : 'No hubo respuesta del servidor. El correo puede tardar hasta 1 minuto: revisa tu bandeja (y spam) antes de reintentar.',
+        });
       } finally {
         setSendingKey(null);
       }
