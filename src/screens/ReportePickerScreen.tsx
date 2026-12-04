@@ -15,7 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as FileSystemLegacy from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
@@ -81,11 +81,12 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
 
         // Se descarga al cache con nombre claro (Reporte-<O.S.>-<hotel>.xlsx) y se abre/comparte ESE archivo directo,
         // sin pasar por la carpeta Descargas (donde se juntaban muchos orden_servicio (N).xlsx).
-        const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
-        await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
-        const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
-        const info = await FileSystemLegacy.getInfoAsync(localUri);
-        if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
+        // Misma descarga que ya funciona en Ordenes Abiertas (API nueva de archivos).
+        const destination = new File(Paths.cache, fileName);
+        if (destination.exists) destination.delete();
+        const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
+        if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
+        const localUri = downloaded.uri;
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
