@@ -1705,6 +1705,7 @@ export function getReportDownloadUrl(path: string): string {
 export interface SendReportResponse {
   ok: boolean;
   msg?: string;
+  link?: string;
   error?: string;
 }
 
@@ -1714,6 +1715,7 @@ export async function sendReportByEmail(payload: {
   id_airport: number;
   email: string;
   script: 'paxes' | 'paxes_ep';
+  solo_enlace?: boolean;
 }): Promise<SendReportResponse> {
   const { data } = await api.post<SendReportResponse>('/reports/sendReport.php', payload, {
     timeout: 60000,
