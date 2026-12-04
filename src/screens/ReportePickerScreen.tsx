@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -87,6 +88,15 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
         if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
         const localUri = downloaded.uri;
+        // Android: se ABRE directo el Excel recien bajado (Excel/Sheets/visor); desde ahi lo comparten o guardan. Si no hay visor, menu de compartir.
+        if (Platform.OS === 'android') {
+          try {
+            if (await downloaded.canPreview()) {
+              await downloaded.preview();
+              return;
+            }
+          } catch {}
+        }
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
@@ -403,7 +413,7 @@ function ReportCard({
           ) : (
             <>
               <Ionicons name="share-social-outline" size={14} color="#fff" />
-              <Text style={styles.actionBtnText}>Enlace</Text>
+              <Text style={styles.actionBtnText}>Compartir</Text>
             </>
           )}
         </Pressable>
