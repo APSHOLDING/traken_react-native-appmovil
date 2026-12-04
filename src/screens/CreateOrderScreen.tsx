@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -38,6 +39,8 @@ import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
 import EarlyLateChips from '../components/EarlyLateChips';
+import { getCachedLogo, refreshLogo } from '../utils/delayLogos';
+import type { NoticeLogo } from '../utils/delayNotice';
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateOrder'>;
 
 const SC_EVENT_ID = 12;
@@ -156,6 +159,9 @@ export default function CreateOrderScreen({ navigation }: Props) {
 
   const [isSaving, setIsSaving] = useState(false);
   const [result, setResult] = useState<{ code: string; sc: boolean } | null>(null);
+  // Resumen de la O.S. recien creada (como "Detalle ORDEN" de la web). Primero con lo capturado; si el servidor responde, con lo guardado.
+  const [resumen, setResumen] = useState<ResumenOS | null>(null);
+  const [logo, setLogo] = useState<NoticeLogo>(null);
   // Confirmacion real: despues de crear se consulta al servidor que la O.S. de verdad exista ('ok' / 'fail' / aun verificando).
   const [verif, setVerif] = useState<'ok' | 'fail' | null>(null);
   // Llave unica de esta captura (se renueva al crear otra O.S.): evita duplicar la O.S. si se reintenta tras un corte de señal.
@@ -262,6 +268,8 @@ export default function CreateOrderScreen({ navigation }: Props) {
     setDateOut(todayISO(1));
     setHour(nowHHmm());
     setResult(null);
+    setResumen(null);
+    setLogo(null);
   };
 
   const selectEvent = (id: number) => {
@@ -357,9 +365,42 @@ export default function CreateOrderScreen({ navigation }: Props) {
       setBlockedError('');
       setResult({ code: res.code ?? '', sc: !!res.sc });
       setVerif(null);
+      const airlineName = airlines.find((a) => a.id === airlineId)?.name ?? '';
+      setResumen({
+        airline: airlineName,
+        hotels: hotelsPayload
+          .map((h) => hotelsCatalog.find((c) => c.id === h.id_hotel)?.name)
+          .filter((n): n is string => !!n),
+        flight: flight.trim(),
+        event: events.find((e) => e.id === eventId)?.name ?? '',
+        status: 'open',
+        dateIn,
+        dateOut,
+        hour,
+      });
+      setLogo(null);
+      if (airlineName) {
+        getCachedLogo(airlineName).then((l) => l && setLogo(l)).catch(() => {});
+        refreshLogo(airlineName).then((l) => l && setLogo(l)).catch(() => {});
+      }
       if (res.folio) {
         getOrderDetail(res.folio, idAirport)
-          .then((d) => setVerif(d.ok && d.order ? 'ok' : 'fail'))
+          .then((d) => {
+            setVerif(d.ok && d.order ? 'ok' : 'fail');
+            const o = d.order;
+            if (d.ok && o) {
+              setResumen((prev) => ({
+                airline: o.airline || prev?.airline || '',
+                hotels: o.hotels?.length ? o.hotels : prev?.hotels ?? [],
+                flight: o.flight ?? prev?.flight ?? '',
+                event: o.event_name ?? prev?.event ?? '',
+                status: o.status || prev?.status || '',
+                dateIn: o.date_in ?? prev?.dateIn ?? '',
+                dateOut: o.date_out ?? prev?.dateOut ?? '',
+                hour: o.hour ?? prev?.hour ?? '',
+              }));
+            }
+          })
           .catch(() => setVerif('fail'));
       }
     } catch (e) {
@@ -402,7 +443,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
       <LinearGradient colors={p.bg} style={styles.flex}>
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         <SafeAreaView style={styles.flex}>
-          <View style={styles.resultWrap}>
+          <ScrollView contentContainerStyle={styles.resultWrap}>
             {result.sc ? (
               <View style={[styles.resultCard, styles.resultCardWarn]}>
                 <Text style={styles.resultIcon}>⚠️</Text>
@@ -416,6 +457,30 @@ export default function CreateOrderScreen({ navigation }: Props) {
               <View style={[styles.resultCard, styles.resultCardOk]}>
                 <Ionicons name="checkmark-circle" size={44} color={p.ok} />
                 <Text style={styles.resultCode}>ORDEN #{result.code}</Text>
+              </View>
+            )}
+            {resumen && (
+              <View style={[styles.detCard, p.shadowCard]}>
+                {logo ? (
+                  <View style={styles.detLogoBox}>
+                    <Image
+                      source={{ uri: logo.uri }}
+                      style={{ width: '62%', aspectRatio: logo.w / logo.h, maxHeight: 64 }}
+                      resizeMode="contain"
+                    />
+                  </View>
+                ) : null}
+                <DetRow icon="airplane-outline" label="Aerolínea" value={resumen.airline} />
+                <DetRow icon="bed-outline" label={resumen.hotels.length > 1 ? 'Hoteles' : 'Hotel'} value={resumen.hotels.join(', ')} />
+                <DetRow icon="ticket-outline" label="Vuelo" value={resumen.flight} />
+                <DetRow icon="alert-circle-outline" label="Evento" value={resumen.event} />
+                <DetRow icon="radio-button-on-outline" label="Estado" value={resumen.status === 'open' ? 'Abierta' : resumen.status} />
+                <DetRow
+                  icon="calendar-outline"
+                  label="Fecha"
+                  value={[fmtFecha(resumen.dateIn), resumen.dateOut && resumen.dateOut.slice(0, 10) !== resumen.dateIn.slice(0, 10) ? '→ ' + fmtFecha(resumen.dateOut) : '', resumen.hour ? '· ' + resumen.hour.slice(0, 5) : ''].filter(Boolean).join(' ')}
+                  last
+                />
               </View>
             )}
             {verif === 'ok' ? (
@@ -433,7 +498,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
             <Pressable style={styles.resultBtnGhost} onPress={() => navigation.navigate('OpenOrders')}>
               <Text style={styles.resultBtnGhostText}>Ver Órdenes Abiertas</Text>
             </Pressable>
-          </View>
+          </ScrollView>
         </SafeAreaView>
       </LinearGradient>
     );
@@ -953,7 +1018,36 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   submitBtnDisabled: { opacity: 0.5 },
   submitText: { color: p.onAccent, fontWeight: '900', fontSize: 15, letterSpacing: 0.5 },
 
-  resultWrap: { flex: 1, padding: 20, justifyContent: 'center', gap: 14 },
+  resultWrap: { flexGrow: 1, padding: 20, justifyContent: 'center', gap: 14 },
+  detCard: {
+    backgroundColor: p.card,
+    borderWidth: 1,
+    borderColor: p.cardBorder,
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  detLogoBox: {
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  detRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 10 },
+  detRowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.divider },
+  detIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 9,
+    backgroundColor: p.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  detLabel: { color: p.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
+  detValue: { color: p.text, fontSize: 14.5, fontWeight: '600', marginTop: 1 },
   resultCard: { borderRadius: 18, padding: 26, alignItems: 'center', gap: 10 },
   resultCardOk: { backgroundColor: p.okSoft, borderWidth: 1, borderColor: p.okBorder },
   resultCardWarn: { backgroundColor: p.warnSoft, borderWidth: 1, borderColor: p.warnBorder },
@@ -1007,3 +1101,37 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   modalBtnDark: { flex: 2, backgroundColor: '#0f172a', borderRadius: 10, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
   modalBtnDarkText: { color: '#fff', fontWeight: '700', fontSize: 12.5 },
 });
+
+type ResumenOS = {
+  airline: string;
+  hotels: string[];
+  flight: string;
+  event: string;
+  status: string;
+  dateIn: string;
+  dateOut: string;
+  hour: string;
+};
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fmtFecha(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? `${Number(m[3])} ${MESES[Number(m[2]) - 1]} ${m[1]}` : iso;
+}
+
+function DetRow({ icon, label, value, last }: { icon: React.ComponentProps<typeof Ionicons>['name']; label: string; value: string; last?: boolean }) {
+  const p = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  if (!value) return null;
+  return (
+    <View style={[styles.detRow, !last && styles.detRowLine]}>
+      <View style={styles.detIcon}>
+        <Ionicons name={icon} size={16} color={p.accentText} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.detLabel}>{label}</Text>
+        <Text style={styles.detValue}>{value}</Text>
+      </View>
+    </View>
+  );
+}
