@@ -5,6 +5,7 @@ import {
   Alert,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -128,6 +129,31 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
     }
   }, [folio, idAirport]);
 
+  // Sube el reporte a Drive y comparte el ENLACE (texto) por WhatsApp/correo/lo que elijan: no depende de adjuntar archivos ni sale de la app.
+  const handleLink = useCallback(
+    async (idHotel: number, label: string) => {
+      if (!data) return;
+      const key = 'l' + idHotel;
+      setSendingKey(key);
+      setMsg(null);
+      try {
+        const res = await sendReportByEmail({ id_order: folio, id_hotel: idHotel, id_airport: idAirport, email: '', script: data.script, solo_enlace: true });
+        if (!res.ok || !res.link) {
+          setMsg({ ok: false, text: res.error ?? 'No se pudo preparar el enlace.' });
+          return;
+        }
+        await Share.share({ message: `Reporte O.S. ${folioDisplay} - ${label}
+${res.link}` });
+      } catch (e) {
+        const srv = (e as any)?.response?.data?.error;
+        setMsg({ ok: false, text: typeof srv === 'string' && srv ? srv : 'No se pudo preparar el enlace. Revisa tu internet e intenta de nuevo.' });
+      } finally {
+        setSendingKey(null);
+      }
+    },
+    [data, folio, idAirport, folioDisplay]
+  );
+
   const handleSend = useCallback(
     async (idHotel: number) => {
       if (!data) return;
@@ -223,6 +249,8 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
                 isSending={sendingKey === String(h.id_hotel)}
                 onDownload={() => handleDownload(h.id_hotel, h.name, h.download_path)}
                 onSend={() => handleSend(h.id_hotel)}
+                isLinking={sendingKey === 'l' + h.id_hotel}
+                onLink={() => handleLink(h.id_hotel, h.name)}
               />
             ))}
 
@@ -234,6 +262,8 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
               isSending={sendingKey === '0'}
               onDownload={() => handleDownload(0, 'GENERAL', data.downloadPathGeneral)}
               onSend={() => handleSend(0)}
+              isLinking={sendingKey === 'l0'}
+              onLink={() => handleLink(0, 'GENERAL')}
             />
 
             <View style={[styles.card, p.shadowCard, { marginTop: 4 }]}>
@@ -321,6 +351,8 @@ function ReportCard({
   isSending,
   onDownload,
   onSend,
+  isLinking,
+  onLink,
 }: {
   title: string;
   pax: number;
@@ -329,6 +361,8 @@ function ReportCard({
   isSending: boolean;
   onDownload: () => void;
   onSend: () => void;
+  isLinking: boolean;
+  onLink: () => void;
 }) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -360,6 +394,16 @@ function ReportCard({
             <>
               <Ionicons name="mail-outline" size={14} color="#fff" />
               <Text style={styles.actionBtnText}>Enviar</Text>
+            </>
+          )}
+        </Pressable>
+        <Pressable style={[styles.actionBtn, styles.downloadBtn]} onPress={onLink} disabled={isLinking}>
+          {isLinking ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <>
+              <Ionicons name="share-social-outline" size={14} color="#fff" />
+              <Text style={styles.actionBtnText}>Enlace</Text>
             </>
           )}
         </Pressable>
