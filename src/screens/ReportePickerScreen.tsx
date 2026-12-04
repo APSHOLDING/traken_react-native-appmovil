@@ -85,6 +85,9 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
         const info = await FileSystemLegacy.getInfoAsync(localUri);
         if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
+        // Un .xlsx real es un zip y empieza con 'PK'. Si no, el servidor mando un error/pagina y NO se comparte (WhatsApp diria 'no era un documento').
+        const cab = await FileSystemLegacy.readAsStringAsync(localUri, { encoding: FileSystemLegacy.EncodingType.Base64, position: 0, length: 4 });
+        if (!cab.startsWith('UEs')) throw new Error('not-xlsx');
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
