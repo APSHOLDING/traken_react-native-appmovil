@@ -3,6 +3,8 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -87,6 +89,15 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
         if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
         const localUri = downloaded.uri;
+        // Android: se ABRE directo el Excel recien bajado (Excel/Sheets/visor); desde ahi lo comparten o guardan. Si no hay visor, menu de compartir.
+        if (Platform.OS === 'android') {
+          try {
+            if (await downloaded.canPreview()) {
+              await downloaded.preview();
+              return;
+            }
+          } catch {}
+        }
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
@@ -142,8 +153,26 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           setMsg({ ok: false, text: res.error ?? 'No se pudo preparar el enlace.' });
           return;
         }
-        await Share.share({ message: `Reporte O.S. ${folioDisplay} - ${label}
-${res.link}` });
+        const texto = `Reporte O.S. ${folioDisplay} - ${label}
+${res.link}`;
+        // Dos caminos (cada uno protegido): WhatsApp directo con el texto, u otras apps con el menu de compartir.
+        Alert.alert('Enlace listo', 'El reporte ya está en Drive. ¿Cómo lo mandas?', [
+          {
+            text: 'WhatsApp',
+            onPress: () => {
+              Linking.openURL(`whatsapp://send?text=${encodeURIComponent(texto)}`).catch(() =>
+                Share.share({ message: texto }).catch(() => setMsg({ ok: false, text: 'No se pudo abrir WhatsApp. Enlace: ' + res.link }))
+              );
+            },
+          },
+          {
+            text: 'Otras apps',
+            onPress: () => {
+              Share.share({ message: texto }).catch(() => setMsg({ ok: false, text: 'No se pudo compartir. Enlace: ' + res.link }));
+            },
+          },
+          { text: 'Cancelar', style: 'cancel' },
+        ]);
       } catch (e) {
         const srv = (e as any)?.response?.data?.error;
         setMsg({ ok: false, text: typeof srv === 'string' && srv ? srv : 'No se pudo preparar el enlace. Revisa tu internet e intenta de nuevo.' });
@@ -403,7 +432,7 @@ function ReportCard({
           ) : (
             <>
               <Ionicons name="share-social-outline" size={14} color="#fff" />
-              <Text style={styles.actionBtnText}>Enlace</Text>
+              <Text style={styles.actionBtnText}>Compartir</Text>
             </>
           )}
         </Pressable>
