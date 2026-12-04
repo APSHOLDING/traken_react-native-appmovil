@@ -1,10 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import Ionicons from '../components/Ionicons';
 import * as Updates from 'expo-updates';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadow } from '../theme/colors';
 import { hasOutboxWork } from '../utils/outbox';
+import { navigationRef } from '../utils/notificationNavigation';
+
+/** Solo en el menu de inicio (o sin sesion) es seguro reiniciar solo: ahi nadie esta capturando nada. */
+const enPantallaSegura = () => {
+  const r = navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined;
+  return !r || r === 'Home' || r === 'Login';
+};
 
 /**
  * Aviso de "hay una actualizacion nueva" -- por defecto expo-updates solo
@@ -43,7 +50,7 @@ export default function UpdateBanner() {
       const check = await Updates.checkForUpdateAsync();
       if (check.isAvailable) {
         await Updates.fetchUpdateAsync(); // deja isUpdatePending en true
-        if (autoApply && !(await hasOutboxWork())) {
+        if (autoApply && enPantallaSegura() && !(await hasOutboxWork())) {
           setAutoApplying(true);
           await Updates.reloadAsync();
         }
@@ -79,6 +86,16 @@ export default function UpdateBanner() {
   }, [checkForUpdate]);
 
   const restart = async () => {
+    // Si esta en medio de una captura, se pide confirmar: reiniciar borra lo que no se haya guardado.
+    if (!enPantallaSegura()) {
+      const seguir = await new Promise<boolean>((resolve) =>
+        Alert.alert('Reiniciar ahora', 'Si estás capturando algo (O.S., pasajeros, SLA), termina y guárdalo primero: al reiniciar se pierde lo que no hayas guardado.', [
+          { text: 'Todavía no', style: 'cancel', onPress: () => resolve(false) },
+          { text: 'Reiniciar', style: 'destructive', onPress: () => resolve(true) },
+        ], { cancelable: true, onDismiss: () => resolve(false) })
+      );
+      if (!seguir) return;
+    }
     setRestarting(true);
     try {
       await Updates.reloadAsync();
