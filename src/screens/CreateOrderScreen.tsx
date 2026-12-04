@@ -157,6 +157,8 @@ export default function CreateOrderScreen({ navigation }: Props) {
   const [result, setResult] = useState<{ code: string; sc: boolean } | null>(null);
   // Confirmacion real: despues de crear se consulta al servidor que la O.S. de verdad exista ('ok' / 'fail' / aun verificando).
   const [verif, setVerif] = useState<'ok' | 'fail' | null>(null);
+  // Llave unica de esta captura (se renueva al crear otra O.S.): evita duplicar la O.S. si se reintenta tras un corte de señal.
+  const idemKeyRef = React.useRef<string>(`os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
 
   const [blocked, setBlocked] = useState<{ label: string; date: string } | null>(null);
   const [blockedCode, setBlockedCode] = useState('');
@@ -249,6 +251,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
   }, [idAirport]);
 
   const resetForm = () => {
+    idemKeyRef.current = `os-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
     setFlight('');
     setEventId(null);
     setScConfirmed(false);
@@ -332,7 +335,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
         hour,
         hotels: hotelsPayload,
         codigo_verif: codigoVerif,
-      });
+      }, idemKeyRef.current);
 
       if (!res.ok && res.error === 'fecha_bloqueada') {
         if (codigoVerif) {

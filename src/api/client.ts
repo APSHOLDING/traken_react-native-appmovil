@@ -727,8 +727,9 @@ export interface CreateOrderResponse {
   folio?: number;
 }
 
-export async function createOrder(payload: CreateOrderPayload): Promise<CreateOrderResponse> {
-  const { data } = await api.post<CreateOrderResponse>('/orders/createOrder.php', payload);
+export async function createOrder(payload: CreateOrderPayload, idemKey?: string): Promise<CreateOrderResponse> {
+  // La misma llave en cada reintento de ESTA captura: si el primer envio si llego al servidor, el reintento NO crea una segunda O.S.
+  const { data } = await api.post<CreateOrderResponse>('/orders/createOrder.php', payload, idemKey ? { headers: { 'X-Idempotency-Key': idemKey } } : undefined);
   return data;
 }
 
