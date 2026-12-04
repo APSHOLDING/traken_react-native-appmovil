@@ -37,11 +37,12 @@ import { getCache, saveCache } from '../utils/offlineCache';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import EarlyLateChips from '../components/EarlyLateChips';
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateOrder'>;
 
 const SC_EVENT_ID = 12;
 
-type HotelRow = { key: string; idHotel: number | null; dispo: string };
+type HotelRow = { key: string; idHotel: number | null; dispo: string; early?: boolean; late?: boolean };
 
 type CachedOptions = { stations: StationOption[]; events: NamedOption[] };
 type CachedCatalog = { airlines: NamedOption[]; hotels: NamedOption[] };
@@ -300,7 +301,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
     for (const r of hotelRows) {
       const dispoNum = parseInt(r.dispo, 10);
       if (!r.idHotel || !dispoNum || dispoNum <= 0) return null;
-      out.push({ id_hotel: r.idHotel, dispo: dispoNum });
+      out.push({ id_hotel: r.idHotel, dispo: dispoNum, early: !!r.early, late: !!r.late });
     }
     return out.length > 0 ? out : null;
   };
@@ -579,6 +580,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
                             keyboardType="number-pad"
                             style={[styles.input, { marginTop: 8 }]}
                           />
+                          <EarlyLateChips early={!!row.early} late={!!row.late} onChange={(patch) => updateHotelRow(row.key, patch)} />
                         </View>
                       ))
                     )}

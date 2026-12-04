@@ -35,6 +35,7 @@ import SelectField from '../components/SelectField';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import EarlyLateChips from '../components/EarlyLateChips';
 type Props = NativeStackScreenProps<RootStackParamList, 'EditarOrden'>;
 
 type HotelRow = {
@@ -43,6 +44,8 @@ type HotelRow = {
   idHotel: number | null;
   name?: string;
   dispo: string;
+  early?: boolean;
+  late?: boolean;
   isNew: boolean;
 };
 
@@ -133,6 +136,8 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
             idHotel: h.id_hotel,
             name: h.name.trim(),
             dispo: String(h.rooms_dis),
+            early: !!h.early_in,
+            late: !!h.late_out,
             isNew: false,
           }))
         );
@@ -143,7 +148,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
             dateIn: (infoRes.order.date_in ?? '').slice(0, 10),
             dateOut: (infoRes.order.date_out ?? '').slice(0, 10),
             hour: (infoRes.order.hour ?? '00:00:00').slice(0, 5),
-            hotels: (infoRes.hotels ?? []).map((h) => [h.id_orders_hotels, String(h.rooms_dis)]),
+            hotels: (infoRes.hotels ?? []).map((h) => [h.id_orders_hotels, String(h.rooms_dis), `${h.early_in ? 1 : 0}${h.late_out ? 1 : 0}`]),
           })
         );
         setEvents(optionsRes.ok ? optionsRes.events ?? [] : []);
@@ -203,7 +208,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
   // Que cambio la persona (en lenguaje normal) y que falta para poder guardar.
   const changes = useMemo(() => {
     if (!initial) return [] as string[];
-    const o = JSON.parse(initial) as { flight: string; eventId: number | null; dateIn: string; dateOut: string; hour: string; hotels: [number, string][] };
+    const o = JSON.parse(initial) as { flight: string; eventId: number | null; dateIn: string; dateOut: string; hour: string; hotels: [number, string, string][] };
     const out: string[] = [];
     if (flight.trim() !== o.flight) out.push('vuelo');
     if (eventId !== o.eventId) out.push('evento');
@@ -216,6 +221,8 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
     if (nuevos) out.push(nuevos === 1 ? 'un hotel nuevo' : `${nuevos} hoteles nuevos`);
     if (quitados) out.push(quitados === 1 ? 'un hotel quitado' : `${quitados} hoteles quitados`);
     if (editados) out.push('cuartos disponibles');
+    const flags = hotelRows.filter((r) => !r.isNew && o.hotels.some(([id, , f]) => id === r.id_orders_hotels && f !== `${r.early ? 1 : 0}${r.late ? 1 : 0}`)).length;
+    if (flags) out.push('early check-in / late check-out');
     return out;
   }, [initial, flight, eventId, dateIn, dateOut, hour, hotelRows, deletedIds]);
   const dirty = changes.length > 0;
@@ -248,6 +255,8 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
       id_orders_hotels: r.isNew ? undefined : r.id_orders_hotels,
       id_hotel: r.idHotel!,
       dispo: parseInt(r.dispo, 10) || 0,
+      early: !!r.early,
+      late: !!r.late,
     }));
 
     setIsSaving(true);
@@ -375,6 +384,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
                       <Text style={styles.stepQuickText}>+10</Text>
                     </Pressable>
                   </View>
+                  <EarlyLateChips early={!!row.early} late={!!row.late} onChange={(patch) => updateHotelRow(row.key, patch)} />
                 </View>
               ))}
               {removedRows.map((r) => (

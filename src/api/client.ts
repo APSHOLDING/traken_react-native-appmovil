@@ -704,6 +704,8 @@ export async function getCreateOrderHotels(idAirport: number): Promise<CreateOrd
 export interface CreateOrderHotelInput {
   id_hotel: number;
   dispo: number;
+  early?: boolean;
+  late?: boolean;
 }
 
 export interface CreateOrderPayload {
@@ -1740,6 +1742,8 @@ export interface EditOrderHotel {
   id_hotel: number;
   name: string;
   rooms_dis: number;
+  early_in?: number;
+  late_out?: number;
 }
 
 export interface EditOrderInfoResponse {
@@ -1760,6 +1764,8 @@ export interface UpdateOrderHotelInput {
   id_orders_hotels?: number;
   id_hotel: number;
   dispo: number;
+  early?: boolean;
+  late?: boolean;
 }
 
 export interface UpdateOrderPayload {

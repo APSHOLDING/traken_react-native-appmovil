@@ -3,8 +3,6 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -80,26 +78,22 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const fileName = `Reporte${firmaMode ? '-PARA-FIRMAR' : ''}-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}-${label.replace(/[^A-Za-z0-9]/g, '')}.xlsx`;
         const url = getReportDownloadUrl(downloadPath);
 
-        if (Platform.OS === 'android') {
-          // En Android abrimos la URL firmada directo en el navegador/download
-          // manager del sistema: descarga el xlsx a Descargas sin SAF ni base64.
-          await Linking.openURL(url);
+        // Se descarga al cache con nombre claro (Reporte-<O.S.>-<hotel>.xlsx) y se abre/comparte ESE archivo directo,
+        // sin pasar por la carpeta Descargas (donde se juntaban muchos orden_servicio (N).xlsx).
+        const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
+        await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
+        const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
+        const info = await FileSystemLegacy.getInfoAsync(localUri);
+        if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(localUri, {
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            UTI: 'org.openxmlformats.spreadsheetml.sheet',
+            dialogTitle: fileName,
+          });
         } else {
-          // iOS: descargamos al caché y abrimos el share sheet.
-          const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
-          await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
-          const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
-          const info = await FileSystemLegacy.getInfoAsync(localUri);
-          if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
-          const canShare = await Sharing.isAvailableAsync();
-          if (canShare) {
-            await Sharing.shareAsync(localUri, {
-              mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-              dialogTitle: 'Reporte de pasajeros',
-            });
-          } else {
-            Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
-          }
+          Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
         }
       } catch (e) {
         Alert.alert(
