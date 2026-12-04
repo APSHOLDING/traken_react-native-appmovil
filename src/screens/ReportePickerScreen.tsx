@@ -3,7 +3,6 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import * as FileSystemLegacy from 'expo-file-system/legacy';
+import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
@@ -81,11 +80,12 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
 
         // Se descarga al cache con nombre claro (Reporte-<O.S.>-<hotel>.xlsx) y se abre/comparte ESE archivo directo,
         // sin pasar por la carpeta Descargas (donde se juntaban muchos orden_servicio (N).xlsx).
-        const cacheUri = `${FileSystemLegacy.cacheDirectory}${fileName}`;
-        await FileSystemLegacy.deleteAsync(cacheUri, { idempotent: true });
-        const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
-        const info = await FileSystemLegacy.getInfoAsync(localUri);
-        if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
+        // Misma descarga que ya funciona en Ordenes Abiertas (API nueva de archivos).
+        const destination = new File(Paths.cache, fileName);
+        if (destination.exists) destination.delete();
+        const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
+        if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
+        const localUri = downloaded.uri;
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
@@ -97,14 +97,9 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
         }
       } catch (e) {
-        // Respaldo: si la descarga interna falla, se abre el link directo (descarga del sistema), como antes.
-        try {
-          await Linking.openURL(getReportDownloadUrl(downloadPath));
-          return;
-        } catch {}
         Alert.alert(
           'No se pudo descargar',
-          'Si no te deja descargar en este dispositivo, escribe un correo abajo y usa "Enviar" en su lugar.'
+          'Revisa tu internet e intenta de nuevo. Si no se puede, escribe un correo abajo y usa "Enviar".'
         );
       } finally {
         setDownloadingKey(null);
