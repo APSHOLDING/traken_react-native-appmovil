@@ -3,7 +3,6 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -98,14 +97,9 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
         }
       } catch (e) {
-        // Respaldo: si la descarga interna falla, se abre el link directo (descarga del sistema), como antes.
-        try {
-          await Linking.openURL(getReportDownloadUrl(downloadPath));
-          return;
-        } catch {}
         Alert.alert(
           'No se pudo descargar',
-          'Si no te deja descargar en este dispositivo, escribe un correo abajo y usa "Enviar" en su lugar.'
+          'Revisa tu internet e intenta de nuevo. Si no se puede, escribe un correo abajo y usa "Enviar".'
         );
       } finally {
         setDownloadingKey(null);
