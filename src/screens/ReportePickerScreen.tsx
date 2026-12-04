@@ -3,6 +3,7 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -85,9 +86,6 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const { uri: localUri, status } = await FileSystemLegacy.downloadAsync(url, cacheUri);
         const info = await FileSystemLegacy.getInfoAsync(localUri);
         if (status !== 200 || !info.exists || info.size === 0) throw new Error('empty-download');
-        // Un .xlsx real es un zip y empieza con 'PK'. Si no, el servidor mando un error/pagina y NO se comparte (WhatsApp diria 'no era un documento').
-        const cab = await FileSystemLegacy.readAsStringAsync(localUri, { encoding: FileSystemLegacy.EncodingType.Base64, position: 0, length: 4 });
-        if (!cab.startsWith('UEs')) throw new Error('not-xlsx');
         const canShare = await Sharing.isAvailableAsync();
         if (canShare) {
           await Sharing.shareAsync(localUri, {
@@ -99,6 +97,11 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
         }
       } catch (e) {
+        // Respaldo: si la descarga interna falla, se abre el link directo (descarga del sistema), como antes.
+        try {
+          await Linking.openURL(getReportDownloadUrl(downloadPath));
+          return;
+        } catch {}
         Alert.alert(
           'No se pudo descargar',
           'Si no te deja descargar en este dispositivo, escribe un correo abajo y usa "Enviar" en su lugar.'
