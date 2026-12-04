@@ -3,11 +3,9 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   TextInput,
@@ -17,7 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { File, Paths } from 'expo-file-system';
+import { File, FileMode, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
@@ -81,37 +79,52 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const fileName = `Reporte${firmaMode ? '-PARA-FIRMAR' : ''}-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}-${label.replace(/[^A-Za-z0-9]/g, '')}.xlsx`;
         const url = getReportDownloadUrl(downloadPath);
 
-        // Se descarga al cache con nombre claro (Reporte-<O.S.>-<hotel>.xlsx) y se abre/comparte ESE archivo directo,
-        // sin pasar por la carpeta Descargas (donde se juntaban muchos orden_servicio (N).xlsx).
-        // Misma descarga que ya funciona en Ordenes Abiertas (API nueva de archivos).
+        // Se baja al cache con nombre claro y se abre o comparte ESE archivo.
         const destination = new File(Paths.cache, fileName);
         if (destination.exists) destination.delete();
         const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
         if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
-        const localUri = downloaded.uri;
-        // Android: se ABRE directo el Excel recien bajado (Excel/Sheets/visor); desde ahi lo comparten o guardan. Si no hay visor, menu de compartir.
-        if (Platform.OS === 'android') {
+        // Un .xlsx es un ZIP ("PK"). Si el servidor contesto texto (sesion, bloqueo), no se entrega un Excel vacio/corrupto.
+        const handle = downloaded.open(FileMode.ReadOnly);
+        let head: Uint8Array;
+        try { head = handle.readBytesSync(2); } finally { handle.close(); }
+        if (head.length < 2 || head[0] !== 0x50 || head[1] !== 0x4b) {
+          downloaded.delete();
+          throw new Error('not-xlsx');
+        }
+
+        const share = async () => {
+          if (!(await Sharing.isAvailableAsync())) {
+            Alert.alert('No disponible', 'Este dispositivo no permite compartir archivos.');
+            return;
+          }
+          await Sharing.shareAsync(downloaded.uri, {
+            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            UTI: 'org.openxmlformats.spreadsheetml.sheet',
+            dialogTitle: fileName,
+          });
+        };
+        const open = async () => {
           try {
             if (await downloaded.canPreview()) {
               await downloaded.preview();
               return;
             }
           } catch {}
-        }
-        const canShare = await Sharing.isAvailableAsync();
-        if (canShare) {
-          await Sharing.shareAsync(localUri, {
-            mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            UTI: 'org.openxmlformats.spreadsheetml.sheet',
-            dialogTitle: fileName,
-          });
-        } else {
-          Alert.alert('Descargado', 'El reporte se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
-        }
+          // Sin visor de Excel instalado: queda el menu de compartir (Drive, WhatsApp, correo...).
+          await share();
+        };
+        Alert.alert('Reporte descargado', fileName, [
+          { text: 'Abrir', onPress: () => { open().catch(() => {}); } },
+          { text: 'Compartir', onPress: () => { share().catch(() => {}); } },
+          { text: 'Cerrar', style: 'cancel' },
+        ]);
       } catch (e) {
         Alert.alert(
           'No se pudo descargar',
-          'Revisa tu internet e intenta de nuevo. Si no se puede, escribe un correo abajo y usa "Enviar".'
+          (e as Error)?.message === 'not-xlsx'
+            ? 'El servidor no entregó el Excel. Intenta de nuevo o escribe un correo abajo y usa "Enviar".'
+            : 'Revisa tu internet e intenta de nuevo. Si no se puede, escribe un correo abajo y usa "Enviar".'
         );
       } finally {
         setDownloadingKey(null);
@@ -139,49 +152,6 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
       setFirmaLoading(false);
     }
   }, [folio, idAirport]);
-
-  // Sube el reporte a Drive y comparte el ENLACE (texto) por WhatsApp/correo/lo que elijan: no depende de adjuntar archivos ni sale de la app.
-  const handleLink = useCallback(
-    async (idHotel: number, label: string) => {
-      if (!data) return;
-      const key = 'l' + idHotel;
-      setSendingKey(key);
-      setMsg(null);
-      try {
-        const res = await sendReportByEmail({ id_order: folio, id_hotel: idHotel, id_airport: idAirport, email: '', script: data.script, solo_enlace: true });
-        if (!res.ok || !res.link) {
-          setMsg({ ok: false, text: res.error ?? 'No se pudo preparar el enlace.' });
-          return;
-        }
-        const texto = `Reporte O.S. ${folioDisplay} - ${label}
-${res.link}`;
-        // Dos caminos (cada uno protegido): WhatsApp directo con el texto, u otras apps con el menu de compartir.
-        Alert.alert('Enlace listo', 'El reporte ya está en Drive. ¿Cómo lo mandas?', [
-          {
-            text: 'WhatsApp',
-            onPress: () => {
-              Linking.openURL(`whatsapp://send?text=${encodeURIComponent(texto)}`).catch(() =>
-                Share.share({ message: texto }).catch(() => setMsg({ ok: false, text: 'No se pudo abrir WhatsApp. Enlace: ' + res.link }))
-              );
-            },
-          },
-          {
-            text: 'Otras apps',
-            onPress: () => {
-              Share.share({ message: texto }).catch(() => setMsg({ ok: false, text: 'No se pudo compartir. Enlace: ' + res.link }));
-            },
-          },
-          { text: 'Cancelar', style: 'cancel' },
-        ]);
-      } catch (e) {
-        const srv = (e as any)?.response?.data?.error;
-        setMsg({ ok: false, text: typeof srv === 'string' && srv ? srv : 'No se pudo preparar el enlace. Revisa tu internet e intenta de nuevo.' });
-      } finally {
-        setSendingKey(null);
-      }
-    },
-    [data, folio, idAirport, folioDisplay]
-  );
 
   const handleSend = useCallback(
     async (idHotel: number) => {
@@ -278,8 +248,6 @@ ${res.link}`;
                 isSending={sendingKey === String(h.id_hotel)}
                 onDownload={() => handleDownload(h.id_hotel, h.name, h.download_path)}
                 onSend={() => handleSend(h.id_hotel)}
-                isLinking={sendingKey === 'l' + h.id_hotel}
-                onLink={() => handleLink(h.id_hotel, h.name)}
               />
             ))}
 
@@ -291,8 +259,6 @@ ${res.link}`;
               isSending={sendingKey === '0'}
               onDownload={() => handleDownload(0, 'GENERAL', data.downloadPathGeneral)}
               onSend={() => handleSend(0)}
-              isLinking={sendingKey === 'l0'}
-              onLink={() => handleLink(0, 'GENERAL')}
             />
 
             <View style={[styles.card, p.shadowCard, { marginTop: 4 }]}>
@@ -380,8 +346,6 @@ function ReportCard({
   isSending,
   onDownload,
   onSend,
-  isLinking,
-  onLink,
 }: {
   title: string;
   pax: number;
@@ -390,8 +354,6 @@ function ReportCard({
   isSending: boolean;
   onDownload: () => void;
   onSend: () => void;
-  isLinking: boolean;
-  onLink: () => void;
 }) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -423,16 +385,6 @@ function ReportCard({
             <>
               <Ionicons name="mail-outline" size={14} color="#fff" />
               <Text style={styles.actionBtnText}>Enviar</Text>
-            </>
-          )}
-        </Pressable>
-        <Pressable style={[styles.actionBtn, styles.downloadBtn]} onPress={onLink} disabled={isLinking}>
-          {isLinking ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <>
-              <Ionicons name="share-social-outline" size={14} color="#fff" />
-              <Text style={styles.actionBtnText}>Compartir</Text>
             </>
           )}
         </Pressable>
