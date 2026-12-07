@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
 import {
+  Alert,
   ActivityIndicator,
   FlatList,
   Pressable,
@@ -167,21 +168,38 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
                     <Pressable
                       hitSlop={8}
                       style={styles.roomAdd}
-                      onPress={() =>
-                        navigation.navigate('AddPax', {
-                          folio, idAirport, folioDisplay, iata, typeAirline,
-                          room: {
-                            idOrdersOpen: ref.id_orders_open,
-                            idHotel: ref.id_hotel,
-                            hotelName: ref.hotel_name,
-                            ocupation: ref.ocupation,
-                            people: (items ?? []).filter((x) => x.id_orders_open === ref.id_orders_open && x.type !== 'infante').length,
-                          },
-                        })
-                      }
+                      onPress={() => {
+                        const people = (items ?? []).filter((x) => x.id_orders_open === ref.id_orders_open && x.type !== 'infante').length;
+                        // Este boton mete al pasajero en ESTA habitacion: se confirma para que no se use como "agregar pasajero".
+                        Alert.alert(
+                          `¿Sumar a la Hab. ${fila.num}?`,
+                          `El pasajero quedará en la MISMA habitación que ${fila.total === 1 ? 'el pasajero' : `los ${fila.total} pasajeros`} de ${fila.hotel}.\n\nSi viaja aparte (otra habitación), elige "Habitación nueva".`,
+                          [
+                            { text: 'Cancelar', style: 'cancel' },
+                            {
+                              text: 'Habitación nueva',
+                              onPress: () => navigation.navigate('AddPax', { folio, idAirport, folioDisplay, iata, typeAirline }),
+                            },
+                            {
+                              text: 'Misma habitación',
+                              onPress: () =>
+                                navigation.navigate('AddPax', {
+                                  folio, idAirport, folioDisplay, iata, typeAirline,
+                                  room: {
+                                    idOrdersOpen: ref.id_orders_open,
+                                    idHotel: ref.id_hotel,
+                                    hotelName: ref.hotel_name,
+                                    ocupation: ref.ocupation,
+                                    people,
+                                  },
+                                }),
+                            },
+                          ]
+                        );
+                      }}
                     >
                       <Ionicons name="person-add-outline" size={15} color={p.accentText} />
-                      <Text style={styles.roomAddText}>Agregar</Text>
+                      <Text style={styles.roomAddText}>Sumar aquí</Text>
                     </Pressable>
                   </View>
                 );
