@@ -13,6 +13,8 @@ type Props = {
   idOrder?: number;
   idAirport?: number;
   onDetected: (codigo: string) => void;
+  /** La foto escaneada, para subirla como soporte cuando exista el pasajero. */
+  onPhoto?: (uri: string) => void;
 };
 
 /**
@@ -22,7 +24,7 @@ type Props = {
  * el campo "Voucher" y solo avisa (nunca bloquea) si el vuelo que trae la
  * foto no coincide con el de la O.S.
  */
-export default function SupportScanButton({ idOrder, idAirport, onDetected }: Props) {
+export default function SupportScanButton({ idOrder, idAirport, onDetected, onPhoto }: Props) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [scanning, setScanning] = useState(false);
@@ -53,6 +55,7 @@ export default function SupportScanButton({ idOrder, idAirport, onDetected }: Pr
   const empezar = async (source: 'camera' | 'library') => {
     const uri = await pick(source);
     if (!uri) return;
+    onPhoto?.(uri);
     setScanning(true);
     try {
       const res = await scanSupportAI(uri, idOrder, idAirport);

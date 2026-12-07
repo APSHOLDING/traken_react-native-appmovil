@@ -16,6 +16,7 @@ import {
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -29,6 +30,7 @@ import { useOfflineLoad } from '../utils/useOfflineLoad';
 import { CaptureRoom, CapturePax, OCUPATION_CAP, OCUPATION_NAME, parseCapture } from '../utils/quickCapture';
 import { logEvent } from '../utils/activityLog';
 import VoucherScanButton from '../components/VoucherScanButton';
+import { avisoFotos, subirFotosPendientes } from '../utils/voucherPhotos';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import BrandMark from '../components/BrandMark';
 
@@ -58,6 +60,9 @@ export default function QuickCaptureScreen({ navigation }: Props) {
 
   const [order, setOrder] = useState<OpenOrderDTO | null>(null);
   const [text, setText] = useState('');
+  // Fotos escaneadas por nombre leido: se suben como soporte de ese pasajero al guardar.
+  const fotosPorNombre = React.useRef(new Map<string, string>());
+  const ultimaFoto = React.useRef<string | null>(null);
   const [rooms, setRooms] = useState<CaptureRoom[] | null>(null);
   const [hotelInfo, setHotelInfo] = useState<HotelInfo | null>(null);
   const [loadingHotels, setLoadingHotels] = useState(false);
@@ -225,6 +230,8 @@ export default function QuickCaptureScreen({ navigation }: Props) {
     setIsSaving(true);
     let saved = 0;
     let queued = 0;
+    let fotosSubidas = 0;
+    let fotosSinSubir = 0;
     let remaining = [...rooms];
     try {
       for (const r of rooms) {
@@ -258,6 +265,15 @@ export default function QuickCaptureScreen({ navigation }: Props) {
         }
         saved += 1;
         if (res.queued) queued += 1;
+        const fotosRoom = r.pax.map((x) => fotosPorNombre.current.get(normNombre(x.name)) ?? null);
+        if (fotosRoom.some(Boolean)) {
+          if (res.queued) fotosSinSubir += fotosRoom.filter(Boolean).length;
+          else {
+            const f = await subirFotosPendientes(res.pax_ids, fotosRoom, order.folio, order.id_airport);
+            fotosSubidas += f.subidas;
+            fotosSinSubir += f.fallidas;
+          }
+        }
         remaining = remaining.filter((x) => x.id !== r.id);
       }
     } catch (e) {
@@ -276,11 +292,14 @@ export default function QuickCaptureScreen({ navigation }: Props) {
     if (saved > 0 && remaining.length === 0) {
       Alert.alert(
         queued ? 'Guardado sin conexión' : 'Listo',
-        `${saved} habitación${saved === 1 ? '' : 'es'} ${queued ? 'guardada(s) en el teléfono; se enviarán solas cuando vuelva el internet' : 'agregada(s) a la O.S.'}.`,
+        `${saved} habitación${saved === 1 ? '' : 'es'} ${queued ? 'guardada(s) en el teléfono; se enviarán solas cuando vuelva el internet' : 'agregada(s) a la O.S.'}.` +
+          avisoFotos({ subidas: fotosSubidas, fallidas: fotosSinSubir }, queued > 0 && fotosSubidas === 0),
         [{ text: 'Aceptar', onPress: () => navigation.goBack() }]
       );
       setText('');
       saveCache('quick_capture_draft', '').catch(() => {});
+      fotosPorNombre.current.clear();
+      ultimaFoto.current = null;
     }
   };
 
@@ -367,7 +386,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
           )
         ) : !rooms ? (
           // ---------- PASO 2: escribir ----------
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView style={styles.flex} behavior="padding">
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <Text style={styles.sectionTitle}>2. Escribe o dicta los pasajeros</Text>
               <Text style={styles.hint}>
@@ -427,7 +446,11 @@ export default function QuickCaptureScreen({ navigation }: Props) {
               <VoucherScanButton
                 idOrder={order!.folio}
                 idAirport={order!.id_airport}
-                onNameDetected={(name) => setText((cur) => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + name)}
+                onNameDetected={(name) => {
+                  setText((cur) => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + name);
+                  if (ultimaFoto.current) fotosPorNombre.current.set(normNombre(name), ultimaFoto.current);
+                }}
+                onPhoto={(uri) => { ultimaFoto.current = uri; }}
               />
               {loadingHotels ? (
                 <Text style={[styles.hint, { marginTop: 10 }]}>Cargando hoteles de la O.S.…</Text>
@@ -532,12 +555,12 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                     <View style={styles.twoCols}>
                       <View style={{ flex: 1.3 }}>
                         <Text style={styles.fieldLabel}>Fecha de salida</Text>
-                        <TextInput style={styles.field} value={r.fSalida} onChangeText={(v) => updateRoom(r.id, { fSalida: v })} placeholder="AAAA-MM-DD" placeholderTextColor={p.textMuted} keyboardType="numbers-and-punctuation" />
+                        <DateTimeField mode="date" value={r.fSalida} onChange={(v) => updateRoom(r.id, { fSalida: v })} />
                         {r.fSalida ? <Text style={styles.note}>{prettyDate(r.fSalida)}</Text> : null}
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.fieldLabel}>Hora</Text>
-                        <TextInput style={styles.field} value={r.hora} onChangeText={(v) => updateRoom(r.id, { hora: v })} placeholder="HH:MM" placeholderTextColor={p.textMuted} keyboardType="numbers-and-punctuation" />
+                        <DateTimeField mode="time" value={r.hora} onChange={(v) => updateRoom(r.id, { hora: v })} />
                       </View>
                     </View>
 
@@ -677,3 +700,8 @@ const makeStyles = (p: ThemeTokens) =>
       borderTopColor: p.divider,
     },
   });
+
+/** Nombre comparable: sin acentos, mayusculas ni espacios extra. */
+function normNombre(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}

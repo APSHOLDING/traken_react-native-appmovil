@@ -340,7 +340,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
             <Text style={styles.errorText}>{loadError}</Text>
           </View>
         ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <KeyboardAvoidingView behavior="padding" style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <Text style={styles.hint}>
                 Pega la lista de Excel o elige tu archivo. Las habitaciones se arman solas y antes de guardar ves cómo

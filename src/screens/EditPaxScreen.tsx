@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -209,7 +210,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
             </Pressable>
           </View>
         ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <KeyboardAvoidingView behavior="padding" style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <View style={[styles.paxCard, p.shadowCard]}>
                 <FieldLabel text="Hotel" />
@@ -276,23 +277,11 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                 <View style={styles.row2}>
                   <View style={styles.row2Item}>
                     <FieldLabel text="Fecha salida" />
-                    <TextInput
-                      value={fSalida}
-                      onChangeText={setFSalida}
-                      placeholder="AAAA-MM-DD"
-                      placeholderTextColor={p.placeholder}
-                      style={styles.input}
-                    />
+                    <DateTimeField mode="date" value={fSalida} onChange={setFSalida} />
                   </View>
                   <View style={styles.row2Item}>
                     <FieldLabel text="Hora salida" />
-                    <TextInput
-                      value={hora}
-                      onChangeText={setHora}
-                      placeholder="HH:MM"
-                      placeholderTextColor={p.placeholder}
-                      style={styles.input}
-                    />
+                    <DateTimeField mode="time" value={hora} onChange={setHora} />
                   </View>
                 </View>
 

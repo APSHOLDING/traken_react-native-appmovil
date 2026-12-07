@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { File, Paths } from 'expo-file-system';
@@ -209,7 +210,7 @@ export default function DelayScreen({ route, navigation }: Props) {
           <BrandMark />
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <FieldLabel text="Idioma del aviso" />
             <View style={styles.chipRow}>
@@ -269,34 +270,16 @@ export default function DelayScreen({ route, navigation }: Props) {
             <View style={styles.row2}>
               <View style={styles.row2Item}>
                 <FieldLabel text="Pick Up Time" />
-                <TextInput
-                  value={pickup}
-                  onChangeText={setPickup}
-                  placeholder="HH:MM"
-                  placeholderTextColor={p.placeholder}
-                  style={styles.input}
-                />
+                <DateTimeField mode="time" value={pickup} onChange={setPickup} />
               </View>
               <View style={styles.row2Item}>
                 <FieldLabel text="Hora Est. Salida" />
-                <TextInput
-                  value={departure}
-                  onChangeText={setDeparture}
-                  placeholder="HH:MM"
-                  placeholderTextColor={p.placeholder}
-                  style={styles.input}
-                />
+                <DateTimeField mode="time" value={departure} onChange={setDeparture} />
               </View>
             </View>
 
             <FieldLabel text="Fecha (Only passengers from)" />
-            <TextInput
-              value={date}
-              onChangeText={setDate}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={p.placeholder}
-              style={styles.input}
-            />
+            <DateTimeField mode="date" value={date} onChange={setDate} />
 
             <Pressable style={styles.previewBtn} onPress={showPreview}>
               <Text style={styles.previewBtnText}>Vista Previa</Text>

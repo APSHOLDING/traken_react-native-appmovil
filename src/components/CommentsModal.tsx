@@ -109,7 +109,7 @@ export default function CommentsModal({ visible, onClose, idOrder, idAirport, fo
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
         <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
           style={styles.kav}
         >
           <View style={styles.card}>

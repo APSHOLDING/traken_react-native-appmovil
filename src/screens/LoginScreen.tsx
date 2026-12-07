@@ -175,7 +175,7 @@ export default function LoginScreen() {
       <View style={styles.halo2} pointerEvents="none" />
 
       <SafeAreaView style={styles.flex}>
-        <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <KeyboardAvoidingView style={styles.flex} behavior="padding">
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             <View style={styles.col}>
             <Animated.View style={[styles.brand, { opacity: logoFade }]}>

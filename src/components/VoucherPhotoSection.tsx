@@ -159,6 +159,7 @@ export default function VoucherPhotoSection({
       if (res.ok && res.url) {
         setPhotoUrl(res.url);
         setRemoved(false);
+        setRotation(0); // foto nueva: el servidor tambien reinicia su giro
       } else {
         Alert.alert('No se pudo guardar la foto', res.error || res.msg || 'Intenta de nuevo.');
       }

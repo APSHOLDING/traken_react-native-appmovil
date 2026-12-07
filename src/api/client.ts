@@ -44,6 +44,21 @@ api.interceptors.request.use((config: any) => {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+// Varias pantallas pueden recibir 401 a la vez: una sola verificacion para todas.
+let sessionCheck: Promise<boolean> | null = null;
+function confirmSessionExpired(): Promise<boolean> {
+  if (!sessionCheck) {
+    sessionCheck = api
+      .get('/me.php', { __authCheck: true, timeout: 15000 } as any)
+      .then(() => false)
+      .catch((e) => e?.response?.status === 401)
+      .finally(() => {
+        setTimeout(() => { sessionCheck = null; }, 3000);
+      });
+  }
+  return sessionCheck;
+}
+
 api.interceptors.response.use(
   (response) => {
     const t0 = (response.config as any)?.__t0;
@@ -67,8 +82,12 @@ api.interceptors.response.use(
     }
     const status: number | undefined = error?.response?.status;
     const url: string = error?.config?.url ?? '';
-    if (status === 401 && !url.includes('/auth/login.php') && onUnauthorized) {
-      onUnauthorized();
+    if (status === 401 && !url.includes('/auth/login.php') && !cfg?.__authCheck && onUnauthorized) {
+      // Un 401 suelto (p. ej. un archivo del servidor que exige la sesion web) no debe sacar a la persona:
+      // solo se cierra la sesion si /me.php confirma que el token ya no sirve.
+      confirmSessionExpired().then((expired) => {
+        if (expired && onUnauthorized) onUnauthorized();
+      });
     }
     if (status === 503 || status === 410) {
       const msg = error?.response?.data?.error;
