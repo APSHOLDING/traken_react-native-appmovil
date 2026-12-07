@@ -25,6 +25,8 @@ import { addPaxToRoom, getHotelSuggestions, getHotelsForOrder, HotelSuggestion, 
 import { addPax } from '../api/queuedWrites';
 import VoucherScanButton from '../components/VoucherScanButton';
 import SupportScanButton from '../components/SupportScanButton';
+import FotoAdjunta from '../components/FotoAdjunta';
+import { avisoFotos, subirFotosPendientes } from '../utils/voucherPhotos';
 import SelectField from '../components/SelectField';
 import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import { getCache, saveCache } from '../utils/offlineCache';
@@ -45,6 +47,8 @@ type PassengerForm = {
   breakfast: number;
   lunch: number;
   dinner: number;
+  /** Foto escaneada (voucher/soporte): se sube cuando el servidor regresa el id del pasajero. */
+  photoUri: string | null;
 };
 
 /** Tipos de habitacion y cuantas personas caben (igual que la web: los infantes no cuentan). */
@@ -68,6 +72,7 @@ function makePassenger(fSalida: string, hora: string): PassengerForm {
     breakfast: 0,
     lunch: 0,
     dinner: 0,
+    photoUri: null,
   };
 }
 
@@ -318,7 +323,8 @@ export default function AddPaxScreen({ route, navigation }: Props) {
           Alert.alert('No se pudo guardar', r.error ?? r.msg ?? 'Intenta de nuevo.');
           return;
         }
-        Alert.alert('Pasajero agregado', 'Ya quedó dentro de la habitación.', [
+        const fotosRoom = await subirFotosPendientes(r.pax_ids, passengers.map((x) => x.photoUri), folio, idAirport);
+        Alert.alert('Pasajero agregado', 'Ya quedó dentro de la habitación.' + avisoFotos(fotosRoom), [
           { text: 'Listo', onPress: () => navigation.goBack() },
         ]);
         return;
@@ -355,9 +361,12 @@ export default function AddPaxScreen({ route, navigation }: Props) {
         return;
       }
 
+      const fotos = res.queued
+        ? { subidas: 0, fallidas: passengers.filter((x) => x.photoUri).length }
+        : await subirFotosPendientes(res.pax_ids, passengers.map((x) => x.photoUri), folio, idAirport);
       Alert.alert(res.queued ? 'Guardada sin conexión' : 'Habitación agregada', (res.queued ? `${res.msg}
 
-` : '') + '¿Quieres agregar otra habitación a esta O.S.?', [
+` : '') + '¿Quieres agregar otra habitación a esta O.S.?' + avisoFotos(fotos, !!res.queued), [
         { text: 'Terminar', style: 'cancel', onPress: () => navigation.navigate('OpenOrders') },
         {
           text: 'Agregar otra',
@@ -728,6 +737,7 @@ function PassengerCard({
           idOrder={idOrder}
           idAirport={idAirport}
           onNameDetected={(detected) => onChange({ name: detected })}
+          onPhoto={(uri) => onChange({ photoUri: uri })}
         />
       </View>
 
@@ -742,7 +752,13 @@ function PassengerCard({
       />
 
       <View style={{ marginTop: 8, marginBottom: 4 }}>
-        <SupportScanButton idOrder={idOrder} idAirport={idAirport} onDetected={(codigo) => onChange({ voucher: codigo })} />
+        <SupportScanButton
+          idOrder={idOrder}
+          idAirport={idAirport}
+          onDetected={(codigo) => onChange({ voucher: codigo })}
+          onPhoto={(uri) => onChange({ photoUri: uri })}
+        />
+        {passenger.photoUri ? <FotoAdjunta uri={passenger.photoUri} onRemove={() => onChange({ photoUri: null })} /> : null}
       </View>
 
       <FieldLabel text="Early / Late (opcional)" />

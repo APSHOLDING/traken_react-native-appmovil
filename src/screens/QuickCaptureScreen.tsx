@@ -30,6 +30,7 @@ import { useOfflineLoad } from '../utils/useOfflineLoad';
 import { CaptureRoom, CapturePax, OCUPATION_CAP, OCUPATION_NAME, parseCapture } from '../utils/quickCapture';
 import { logEvent } from '../utils/activityLog';
 import VoucherScanButton from '../components/VoucherScanButton';
+import { avisoFotos, subirFotosPendientes } from '../utils/voucherPhotos';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 import BrandMark from '../components/BrandMark';
 
@@ -59,6 +60,9 @@ export default function QuickCaptureScreen({ navigation }: Props) {
 
   const [order, setOrder] = useState<OpenOrderDTO | null>(null);
   const [text, setText] = useState('');
+  // Fotos escaneadas por nombre leido: se suben como soporte de ese pasajero al guardar.
+  const fotosPorNombre = React.useRef(new Map<string, string>());
+  const ultimaFoto = React.useRef<string | null>(null);
   const [rooms, setRooms] = useState<CaptureRoom[] | null>(null);
   const [hotelInfo, setHotelInfo] = useState<HotelInfo | null>(null);
   const [loadingHotels, setLoadingHotels] = useState(false);
@@ -226,6 +230,8 @@ export default function QuickCaptureScreen({ navigation }: Props) {
     setIsSaving(true);
     let saved = 0;
     let queued = 0;
+    let fotosSubidas = 0;
+    let fotosSinSubir = 0;
     let remaining = [...rooms];
     try {
       for (const r of rooms) {
@@ -259,6 +265,15 @@ export default function QuickCaptureScreen({ navigation }: Props) {
         }
         saved += 1;
         if (res.queued) queued += 1;
+        const fotosRoom = r.pax.map((x) => fotosPorNombre.current.get(normNombre(x.name)) ?? null);
+        if (fotosRoom.some(Boolean)) {
+          if (res.queued) fotosSinSubir += fotosRoom.filter(Boolean).length;
+          else {
+            const f = await subirFotosPendientes(res.pax_ids, fotosRoom, order.folio, order.id_airport);
+            fotosSubidas += f.subidas;
+            fotosSinSubir += f.fallidas;
+          }
+        }
         remaining = remaining.filter((x) => x.id !== r.id);
       }
     } catch (e) {
@@ -277,11 +292,14 @@ export default function QuickCaptureScreen({ navigation }: Props) {
     if (saved > 0 && remaining.length === 0) {
       Alert.alert(
         queued ? 'Guardado sin conexión' : 'Listo',
-        `${saved} habitación${saved === 1 ? '' : 'es'} ${queued ? 'guardada(s) en el teléfono; se enviarán solas cuando vuelva el internet' : 'agregada(s) a la O.S.'}.`,
+        `${saved} habitación${saved === 1 ? '' : 'es'} ${queued ? 'guardada(s) en el teléfono; se enviarán solas cuando vuelva el internet' : 'agregada(s) a la O.S.'}.` +
+          avisoFotos({ subidas: fotosSubidas, fallidas: fotosSinSubir }, queued > 0 && fotosSubidas === 0),
         [{ text: 'Aceptar', onPress: () => navigation.goBack() }]
       );
       setText('');
       saveCache('quick_capture_draft', '').catch(() => {});
+      fotosPorNombre.current.clear();
+      ultimaFoto.current = null;
     }
   };
 
@@ -428,7 +446,11 @@ export default function QuickCaptureScreen({ navigation }: Props) {
               <VoucherScanButton
                 idOrder={order!.folio}
                 idAirport={order!.id_airport}
-                onNameDetected={(name) => setText((cur) => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + name)}
+                onNameDetected={(name) => {
+                  setText((cur) => (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + name);
+                  if (ultimaFoto.current) fotosPorNombre.current.set(normNombre(name), ultimaFoto.current);
+                }}
+                onPhoto={(uri) => { ultimaFoto.current = uri; }}
               />
               {loadingHotels ? (
                 <Text style={[styles.hint, { marginTop: 10 }]}>Cargando hoteles de la O.S.…</Text>
@@ -678,3 +700,8 @@ const makeStyles = (p: ThemeTokens) =>
       borderTopColor: p.divider,
     },
   });
+
+/** Nombre comparable: sin acentos, mayusculas ni espacios extra. */
+function normNombre(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}

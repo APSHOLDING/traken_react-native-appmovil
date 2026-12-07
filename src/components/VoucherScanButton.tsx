@@ -13,15 +13,15 @@ type Props = {
   idOrder?: number;
   idAirport?: number;
   onNameDetected: (name: string) => void;
+  /** La foto escaneada, para subirla como soporte cuando exista el pasajero. */
+  onPhoto?: (uri: string) => void;
 };
 
 /**
- * Version "solo lectura" del escaneo (sin guardar foto de soporte) -- para
- * cuando el pasajero AUN NO EXISTE en la base de datos (AddPaxScreen, antes
- * de guardar), asi que no hay id_pax al que pegarle una foto todavia. Solo
- * autocompleta el nombre, igual que op/modulos/open/add.php en la web.
+ * Escaneo para cuando el pasajero AUN NO EXISTE (Agregar Pax, Captura rapida): autocompleta el nombre y
+ * entrega la foto por `onPhoto`, que la pantalla sube como soporte en cuanto el servidor crea al pasajero.
  */
-export default function VoucherScanButton({ idOrder, idAirport, onNameDetected }: Props) {
+export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, onPhoto }: Props) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [scanning, setScanning] = useState(false);
@@ -72,6 +72,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected }
   const empezar = async (source: 'camera' | 'library') => {
     const uri = await pick(source);
     if (!uri) return;
+    onPhoto?.(uri);
     setPendingUri(uri);
     setScanning(true);
     setShowGuess(false);
