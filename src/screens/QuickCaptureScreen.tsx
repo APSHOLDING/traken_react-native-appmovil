@@ -16,6 +16,7 @@ import {
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -532,12 +533,12 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                     <View style={styles.twoCols}>
                       <View style={{ flex: 1.3 }}>
                         <Text style={styles.fieldLabel}>Fecha de salida</Text>
-                        <TextInput style={styles.field} value={r.fSalida} onChangeText={(v) => updateRoom(r.id, { fSalida: v })} placeholder="AAAA-MM-DD" placeholderTextColor={p.textMuted} keyboardType="numbers-and-punctuation" />
+                        <DateTimeField mode="date" value={r.fSalida} onChange={(v) => updateRoom(r.id, { fSalida: v })} />
                         {r.fSalida ? <Text style={styles.note}>{prettyDate(r.fSalida)}</Text> : null}
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.fieldLabel}>Hora</Text>
-                        <TextInput style={styles.field} value={r.hora} onChangeText={(v) => updateRoom(r.id, { hora: v })} placeholder="HH:MM" placeholderTextColor={p.textMuted} keyboardType="numbers-and-punctuation" />
+                        <DateTimeField mode="time" value={r.hora} onChange={(v) => updateRoom(r.id, { hora: v })} />
                       </View>
                     </View>
 

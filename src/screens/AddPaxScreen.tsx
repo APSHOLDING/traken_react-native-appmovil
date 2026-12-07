@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -754,23 +755,11 @@ function PassengerCard({
       <View style={styles.row2}>
         <View style={styles.row2Item}>
           <FieldLabel text="Fecha salida" />
-          <TextInput
-            value={passenger.fSalida}
-            onChangeText={(t) => onChange({ fSalida: t })}
-            placeholder="AAAA-MM-DD"
-            placeholderTextColor={p.placeholder}
-            style={styles.input}
-          />
+          <DateTimeField mode="date" value={passenger.fSalida} onChange={(t) => onChange({ fSalida: t })} />
         </View>
         <View style={styles.row2Item}>
           <FieldLabel text="Hora salida" />
-          <TextInput
-            value={passenger.hora}
-            onChangeText={(t) => onChange({ hora: t })}
-            placeholder="HH:MM"
-            placeholderTextColor={p.placeholder}
-            style={styles.input}
-          />
+          <DateTimeField mode="time" value={passenger.hora} onChange={(t) => onChange({ hora: t })} />
         </View>
       </View>
 
