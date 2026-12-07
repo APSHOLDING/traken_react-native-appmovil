@@ -501,7 +501,17 @@ export default function HomeScreen({ navigation }: Props) {
         <Pressable style={[styles.iconBtn, btnStyle]} onPress={() => setShowTheme(true)} hitSlop={8} android_ripple={ripple}>
           <Ionicons name="color-palette-outline" size={20} color={btnIcon} />
         </Pressable>
-        <Pressable style={[styles.iconBtn, btnStyle]} onPress={logout} hitSlop={8} android_ripple={ripple}>
+        <Pressable
+          style={[styles.iconBtn, btnStyle]}
+          onPress={() =>
+            Alert.alert('Cerrar sesión', '¿Salir de Traken? Tendrás que escribir tu contraseña.', [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Cerrar sesión', style: 'destructive', onPress: () => logout() },
+            ])
+          }
+          hitSlop={8}
+          android_ripple={ripple}
+        >
           <Ionicons name="log-out-outline" size={20} color={btnIcon} />
         </Pressable>
       </View>
