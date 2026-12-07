@@ -272,7 +272,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
             <Text style={styles.errorText}>Este motivo de operación no necesita SLA.</Text>
           </View>
         ) : (
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView style={styles.flex} behavior="padding">
             <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
               {savedOffline ? (
                 <View style={styles.pruebaBanner}>

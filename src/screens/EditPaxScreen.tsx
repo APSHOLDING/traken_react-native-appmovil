@@ -209,7 +209,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
             </Pressable>
           </View>
         ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <KeyboardAvoidingView behavior="padding" style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <View style={[styles.paxCard, p.shadowCard]}>
                 <FieldLabel text="Hotel" />

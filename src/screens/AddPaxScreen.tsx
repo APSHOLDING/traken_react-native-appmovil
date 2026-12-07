@@ -404,7 +404,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
             </Pressable>
           </View>
         ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <KeyboardAvoidingView behavior="padding" style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <LinearGradient
                 colors={[p.accent, p.accentDark]}

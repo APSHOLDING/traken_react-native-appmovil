@@ -305,7 +305,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
             <Text style={styles.errorText}>{loadError}</Text>
           </View>
         ) : (
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+          <KeyboardAvoidingView behavior="padding" style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <View style={styles.summary}>
                 <View style={styles.summaryRow}>

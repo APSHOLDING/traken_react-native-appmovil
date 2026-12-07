@@ -367,7 +367,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
           )
         ) : !rooms ? (
           // ---------- PASO 2: escribir ----------
-          <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <KeyboardAvoidingView style={styles.flex} behavior="padding">
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <Text style={styles.sectionTitle}>2. Escribe o dicta los pasajeros</Text>
               <Text style={styles.hint}>

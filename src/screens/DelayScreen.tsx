@@ -209,7 +209,7 @@ export default function DelayScreen({ route, navigation }: Props) {
           <BrandMark />
         </View>
 
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <KeyboardAvoidingView behavior="padding" style={styles.flex}>
           <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
             <FieldLabel text="Idioma del aviso" />
             <View style={styles.chipRow}>
