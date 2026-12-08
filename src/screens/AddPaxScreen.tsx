@@ -26,6 +26,7 @@ import { addPax } from '../api/queuedWrites';
 import VoucherScanButton from '../components/VoucherScanButton';
 import SupportScanButton from '../components/SupportScanButton';
 import FotoAdjunta from '../components/FotoAdjunta';
+import { pickVoucherPhoto } from '../utils/pickPhoto';
 import { avisoFotos, subirFotosPendientes } from '../utils/voucherPhotos';
 import SelectField from '../components/SelectField';
 import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
@@ -47,8 +48,8 @@ type PassengerForm = {
   breakfast: number;
   lunch: number;
   dinner: number;
-  /** Foto escaneada (voucher/soporte): se sube cuando el servidor regresa el id del pasajero. */
-  photoUri: string | null;
+  /** Fotos de soporte (hasta 4): se suben cuando el servidor regresa el id del pasajero. */
+  photoUris: string[];
 };
 
 /** Tipos de habitacion y cuantas personas caben (igual que la web: los infantes no cuentan). */
@@ -58,6 +59,15 @@ const OC: Record<string, { name: string; cap: number }> = {
   TPL: { name: 'Triple', cap: 3 },
   CDPL: { name: 'Cuádruple', cap: 4 },
 };
+
+const MAX_FOTOS = 4;
+
+/** Agrega fotos sin repetir y sin pasar del máximo de soportes por pasajero. */
+function juntarFotos(actuales: string[], nuevas: string[]): string[] {
+  const out = [...actuales];
+  for (const u of nuevas) if (!out.includes(u) && out.length < MAX_FOTOS) out.push(u);
+  return out;
+}
 
 function makePassenger(fSalida: string, hora: string): PassengerForm {
   return {
@@ -72,7 +82,7 @@ function makePassenger(fSalida: string, hora: string): PassengerForm {
     breakfast: 0,
     lunch: 0,
     dinner: 0,
-    photoUri: null,
+    photoUris: [],
   };
 }
 
@@ -252,6 +262,14 @@ export default function AddPaxScreen({ route, navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotelData]);
 
+  // Un mismo voucher ampara a toda la habitación (familia): se copia a los demás pasajeros.
+  const compartirFotos = (index: number) => {
+    setPassengers((prev) => {
+      const fotos = prev[index].photoUris;
+      return prev.map((p, i) => (i === index ? p : { ...p, photoUris: juntarFotos(p.photoUris, fotos) }));
+    });
+  };
+
   const updatePassenger = (index: number, patch: Partial<PassengerForm>) => {
     setPassengers((prev) => prev.map((p, i) => (i === index ? { ...p, ...patch } : p)));
   };
@@ -323,7 +341,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
           Alert.alert('No se pudo guardar', r.error ?? r.msg ?? 'Intenta de nuevo.');
           return;
         }
-        const fotosRoom = await subirFotosPendientes(r.pax_ids, passengers.map((x) => x.photoUri), folio, idAirport);
+        const fotosRoom = await subirFotosPendientes(r.pax_ids, passengers.map((x) => x.photoUris), folio, idAirport);
         Alert.alert('Pasajero agregado', 'Ya quedó dentro de la habitación.' + avisoFotos(fotosRoom), [
           { text: 'Listo', onPress: () => navigation.goBack() },
         ]);
@@ -362,8 +380,8 @@ export default function AddPaxScreen({ route, navigation }: Props) {
       }
 
       const fotos = res.queued
-        ? { subidas: 0, fallidas: passengers.filter((x) => x.photoUri).length }
-        : await subirFotosPendientes(res.pax_ids, passengers.map((x) => x.photoUri), folio, idAirport);
+        ? { subidas: 0, fallidas: passengers.reduce((n, x) => n + x.photoUris.length, 0) }
+        : await subirFotosPendientes(res.pax_ids, passengers.map((x) => x.photoUris), folio, idAirport);
       Alert.alert(res.queued ? 'Guardada sin conexión' : 'Habitación agregada', (res.queued ? `${res.msg}
 
 ` : '') + '¿Quieres agregar otra habitación a esta O.S.?' + avisoFotos(fotos, !!res.queued), [
@@ -614,6 +632,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
                     canRemove={passengers.length > 1}
                     onChange={(patch) => updatePassenger(index, patch)}
                     onRemove={() => removePassenger(index)}
+                    onShareToRoom={passengers.length > 1 ? () => compartirFotos(index) : undefined}
                     idOrder={folio}
                     idAirport={idAirport}
                   />
@@ -697,6 +716,7 @@ function PassengerCard({
   canRemove,
   onChange,
   onRemove,
+  onShareToRoom,
   idOrder,
   idAirport,
 }: {
@@ -706,11 +726,18 @@ function PassengerCard({
   canRemove: boolean;
   onChange: (patch: Partial<PassengerForm>) => void;
   onRemove: () => void;
+  onShareToRoom?: () => void;
   idOrder: number;
   idAirport: number;
 }) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const agregarFoto = (uri: string) => onChange({ photoUris: juntarFotos(passenger.photoUris, [uri]) });
+  const adjuntar = async (source: 'camera' | 'library') => {
+    const uri = await pickVoucherPhoto(source);
+    if (uri) agregarFoto(uri);
+  };
+  const llenas = passenger.photoUris.length >= MAX_FOTOS;
   return (
     <View style={[styles.paxCard, p.shadowCard]}>
       <View style={styles.paxCardHead}>
@@ -737,7 +764,7 @@ function PassengerCard({
           idOrder={idOrder}
           idAirport={idAirport}
           onNameDetected={(detected) => onChange({ name: detected })}
-          onPhoto={(uri) => onChange({ photoUri: uri })}
+          onPhoto={agregarFoto}
         />
       </View>
 
@@ -756,9 +783,36 @@ function PassengerCard({
           idOrder={idOrder}
           idAirport={idAirport}
           onDetected={(codigo) => onChange({ voucher: codigo })}
-          onPhoto={(uri) => onChange({ photoUri: uri })}
+          onPhoto={agregarFoto}
         />
-        {passenger.photoUri ? <FotoAdjunta uri={passenger.photoUri} onRemove={() => onChange({ photoUri: null })} /> : null}
+      </View>
+
+      <FieldLabel text="Fotos de soporte (opcional)" />
+      <View style={styles.fotoRow}>
+        <Pressable style={[styles.fotoBtn, llenas && { opacity: 0.5 }]} onPress={() => adjuntar('camera')} disabled={llenas}>
+          <Ionicons name="camera-outline" size={15} color={p.accentText} />
+          <Text style={styles.fotoBtnText}>Cámara</Text>
+        </Pressable>
+        <Pressable style={[styles.fotoBtn, llenas && { opacity: 0.5 }]} onPress={() => adjuntar('library')} disabled={llenas}>
+          <Ionicons name="images-outline" size={15} color={p.accentText} />
+          <Text style={styles.fotoBtnText}>Galería</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.fotoHint}>Se adjuntan tal cual, sin leerlas con IA. Hasta {MAX_FOTOS} por pasajero.</Text>
+      <View>
+        {passenger.photoUris.map((uri) => (
+          <FotoAdjunta
+            key={uri}
+            uri={uri}
+            onRemove={() => onChange({ photoUris: passenger.photoUris.filter((u) => u !== uri) })}
+          />
+        ))}
+        {onShareToRoom && passenger.photoUris.length > 0 && (
+          <Pressable style={styles.shareRoomBtn} onPress={onShareToRoom}>
+            <Ionicons name="people-outline" size={15} color={p.accentText} />
+            <Text style={styles.fotoBtnText}>Usar estas fotos en toda la habitación</Text>
+          </Pressable>
+        )}
       </View>
 
       <FieldLabel text="Early / Late (opcional)" />
@@ -861,6 +915,28 @@ function MealCounter({ label, value, onChange }: { label: string; value: number;
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   flex: { flex: 1 },
+  fotoRow: { flexDirection: 'row', gap: 8 },
+  fotoBtn: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    height: 40,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderColor: p.accentText,
+  },
+  fotoBtnText: { color: p.accentText, fontSize: 13, fontWeight: '700' },
+  fotoHint: { color: p.textMuted, fontSize: 11, marginTop: 4 },
+  shareRoomBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    paddingVertical: 6,
+  },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

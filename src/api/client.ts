@@ -873,6 +873,16 @@ export interface ExistingPaxDTO {
   voucher_img_url: string | null;
   voucher_img_removed: boolean;
   voucher_img_rotation: number;
+  /** Soportes extra (2 a 4), igual que la web. */
+  voucher_img2_url?: string | null;
+  voucher_img2_removed?: boolean;
+  voucher_img2_rotation?: number;
+  voucher_img3_url?: string | null;
+  voucher_img3_removed?: boolean;
+  voucher_img3_rotation?: number;
+  voucher_img4_url?: string | null;
+  voucher_img4_removed?: boolean;
+  voucher_img4_rotation?: number;
 }
 
 export interface PaxListResponse {
@@ -1014,10 +1024,12 @@ export async function uploadVoucherPhoto(
   idPax: number,
   idOrder: number,
   idAirport: number,
-  fileUri: string
+  fileUri: string,
+  slot = 1
 ): Promise<VoucherPhotoResponse> {
   const form = new FormData();
   form.append('foto', { uri: fileUri, name: 'voucher.jpg', type: 'image/jpeg' } as any);
+  form.append('slot', String(slot));
   form.append('id_pax', String(idPax));
   form.append('id_order', String(idOrder));
   form.append('id_airport', String(idAirport));
@@ -1059,20 +1071,22 @@ export async function scanSupportAI(
   return data;
 }
 
-export async function removeVoucherPhoto(idPax: number, idOrder: number, idAirport: number): Promise<VoucherPhotoResponse> {
+export async function removeVoucherPhoto(idPax: number, idOrder: number, idAirport: number, slot = 1): Promise<VoucherPhotoResponse> {
   const { data } = await api.post<VoucherPhotoResponse>('/vouchers/remove.php', {
     id_pax: idPax,
     id_order: idOrder,
     id_airport: idAirport,
+    slot,
   });
   return data;
 }
 
-export async function restoreVoucherPhoto(idPax: number, idOrder: number, idAirport: number): Promise<VoucherPhotoResponse> {
+export async function restoreVoucherPhoto(idPax: number, idOrder: number, idAirport: number, slot = 1): Promise<VoucherPhotoResponse> {
   const { data } = await api.post<VoucherPhotoResponse>('/vouchers/restore.php', {
     id_pax: idPax,
     id_order: idOrder,
     id_airport: idAirport,
+    slot,
   });
   return data;
 }
@@ -1088,13 +1102,15 @@ export async function rotateVoucherPhoto(
   idPax: number,
   idOrder: number,
   idAirport: number,
-  deg: number
+  deg: number,
+  slot = 1
 ): Promise<RotateVoucherPhotoResponse> {
   const { data } = await api.post<RotateVoucherPhotoResponse>('/vouchers/rotate.php', {
     id_pax: idPax,
     id_order: idOrder,
     id_airport: idAirport,
     deg,
+    slot,
   });
   return data;
 }

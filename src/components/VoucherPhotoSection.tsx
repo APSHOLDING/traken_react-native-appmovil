@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
 import ImageViewer from './ImageViewer';
 import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -8,7 +7,7 @@ import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
 import { removeVoucherPhoto, restoreVoucherPhoto, rotateVoucherPhoto, uploadVoucherPhoto, logVoucherScan } from '../api/client';
 import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
-import { resizeForUpload } from '../utils/imageResize';
+import { pickVoucherPhoto } from '../utils/pickPhoto';
 
 type Props = {
   idPax: number;
@@ -20,6 +19,8 @@ type Props = {
   /** Se llama cuando se detecta/confirma un nombre, para autocompletar el
    * campo "Nombre" de la pantalla que use este componente. */
   onNameDetected?: (name: string) => void;
+  /** Soporte 1 a 4 (la web permite hasta 4 por pasajero). */
+  slot?: number;
 };
 
 /**
@@ -38,6 +39,7 @@ export default function VoucherPhotoSection({
   initialRemoved,
   initialRotation,
   onNameDetected,
+  slot = 1,
 }: Props) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -58,29 +60,7 @@ export default function VoucherPhotoSection({
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
 
-  const pickPhoto = async (source: 'camera' | 'library'): Promise<string | null> => {
-    if (source === 'camera') {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Permiso necesario', 'Activa el permiso de cámara para escanear el voucher.');
-        return null;
-      }
-      const res = await ImagePicker.launchCameraAsync({ quality: 0.8, allowsEditing: false });
-      if (res.canceled) return null;
-      const a = res.assets[0];
-      return resizeForUpload(a.uri, a.width, a.height);
-    } else {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Permiso necesario', 'Activa el permiso de galería para elegir la foto.');
-        return null;
-      }
-      const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-      if (res.canceled) return null;
-      const a = res.assets[0];
-      return resizeForUpload(a.uri, a.width, a.height);
-    }
-  };
+  const pickPhoto = pickVoucherPhoto;
 
   const handleStage = (stage: ScanStage) => {
     if (stage.kind === 'ai-loading') {
@@ -155,7 +135,7 @@ export default function VoucherPhotoSection({
     }
     setIsBusy(true);
     try {
-      const res = await uploadVoucherPhoto(idPax, idOrder, idAirport, pendingUri);
+      const res = await uploadVoucherPhoto(idPax, idOrder, idAirport, pendingUri, slot);
       if (res.ok && res.url) {
         setPhotoUrl(res.url);
         setRemoved(false);
@@ -180,6 +160,34 @@ export default function VoucherPhotoSection({
     setPendingUri(null);
   };
 
+  // Subir directo (sin IA): para vouchers manuales, de familia o cuando la IA no lee el nombre.
+  const subirDirecto = async (source: 'camera' | 'library') => {
+    const uri = await pickPhoto(source);
+    if (!uri) return;
+    setIsBusy(true);
+    try {
+      const res = await uploadVoucherPhoto(idPax, idOrder, idAirport, uri, slot);
+      if (res.ok && res.url) {
+        setPhotoUrl(res.url);
+        setRemoved(false);
+        setRotation(0);
+      } else {
+        Alert.alert('No se pudo guardar la foto', res.error || res.msg || 'Intenta de nuevo.');
+      }
+    } catch (e) {
+      Alert.alert('Sin conexión', 'No se pudo guardar la foto. Intenta de nuevo.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const elegirOrigen = (titulo: string, fn: (source: 'camera' | 'library') => void) =>
+    Alert.alert(titulo, '¿De dónde tomas la foto?', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Galería', onPress: () => fn('library') },
+      { text: 'Cámara', onPress: () => fn('camera') },
+    ]);
+
   const handleRemove = () => {
     Alert.alert('Quitar soporte', '¿Quitar la foto de este pasajero? Se puede recuperar después.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -189,7 +197,7 @@ export default function VoucherPhotoSection({
         onPress: async () => {
           setIsBusy(true);
           try {
-            const res = await removeVoucherPhoto(idPax, idOrder, idAirport);
+            const res = await removeVoucherPhoto(idPax, idOrder, idAirport, slot);
             if (res.ok) {
               setPhotoUrl(null);
               setRemoved(true);
@@ -212,7 +220,7 @@ export default function VoucherPhotoSection({
     setRotation(next);
     setIsRotating(true);
     try {
-      const res = await rotateVoucherPhoto(idPax, idOrder, idAirport, next);
+      const res = await rotateVoucherPhoto(idPax, idOrder, idAirport, next, slot);
       if (!res.ok) {
         setRotation(previous);
         Alert.alert('No se pudo guardar el giro', res.error || 'Intenta de nuevo.');
@@ -228,7 +236,7 @@ export default function VoucherPhotoSection({
   const handleRestore = async () => {
     setIsBusy(true);
     try {
-      const res = await restoreVoucherPhoto(idPax, idOrder, idAirport);
+      const res = await restoreVoucherPhoto(idPax, idOrder, idAirport, slot);
       if (res.ok && res.url) {
         setPhotoUrl(res.url);
         setRemoved(false);
@@ -247,7 +255,7 @@ export default function VoucherPhotoSection({
       <View style={[styles.flag, photoUrl ? styles.flagOk : styles.flagWarn]}>
         <Ionicons name={photoUrl ? 'checkmark-circle' : 'alert-circle-outline'} size={14} color={photoUrl ? p.okText : p.warnText} />
         <Text style={[styles.flagText, photoUrl ? styles.flagTextOk : styles.flagTextWarn]}>
-          {photoUrl ? 'Soporte cargado' : removed ? 'Soporte quitado (se puede recuperar)' : 'Sin soporte cargado'}
+          {(slot > 1 ? `Soporte ${slot} ` : 'Soporte ') + (photoUrl ? 'cargado' : removed ? 'quitado (se puede recuperar)' : 'sin foto')}
         </Text>
       </View>
 
@@ -269,21 +277,29 @@ export default function VoucherPhotoSection({
 
       {!scanning && !showGuess && (
         <View style={styles.actionsRow}>
-          {!photoUrl && !removed && (
+          {!photoUrl && (
             <>
-              <Pressable style={styles.actionBtn} onPress={() => empezarEscaneo('camera')} disabled={isBusy}>
+              <Pressable style={styles.actionBtn} onPress={() => subirDirecto('camera')} disabled={isBusy}>
                 <Ionicons name="camera-outline" size={14} color={p.onAccent} />
-                <Text style={styles.actionBtnText}>Escanear</Text>
+                <Text style={styles.actionBtnText}>Cámara</Text>
               </Pressable>
-              <Pressable style={[styles.actionBtn, styles.actionBtnGhost]} onPress={() => empezarEscaneo('library')} disabled={isBusy}>
-                <Ionicons name="images-outline" size={14} color={p.text} />
-                <Text style={styles.actionBtnGhostText}>Galería</Text>
+              <Pressable style={styles.actionBtn} onPress={() => subirDirecto('library')} disabled={isBusy}>
+                <Ionicons name="images-outline" size={14} color={p.onAccent} />
+                <Text style={styles.actionBtnText}>Galería</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.actionBtn, styles.actionBtnGhost]}
+                onPress={() => elegirOrigen('Leer con IA', empezarEscaneo)}
+                disabled={isBusy}
+              >
+                <Ionicons name="sparkles-outline" size={14} color={p.text} />
+                <Text style={styles.actionBtnGhostText}>Leer con IA</Text>
               </Pressable>
             </>
           )}
           {photoUrl && (
             <>
-              <Pressable style={styles.actionBtn} onPress={() => empezarEscaneo('camera')} disabled={isBusy}>
+              <Pressable style={styles.actionBtn} onPress={() => elegirOrigen('Reemplazar foto', subirDirecto)} disabled={isBusy}>
                 <Ionicons name="camera-outline" size={14} color={p.onAccent} />
                 <Text style={styles.actionBtnText}>Reemplazar</Text>
               </Pressable>
