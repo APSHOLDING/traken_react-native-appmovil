@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
+import { ArchivoInvalido, descargarArchivo } from '../utils/descargas';
 import type { ComponentProps } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -78,6 +78,7 @@ export default function OrderMenuScreen({ route, navigation }: Props) {
   const [esPrueba, setEsPrueba] = useState(!!esPruebaInicial);
   const [isRequestingPrueba, setIsRequestingPrueba] = useState(false);
   const [pruebaAccion, setPruebaAccion] = useState<'marcar' | 'quitar' | null>(null);
+  const [listo, setListo] = useState<ArchivoListo | null>(null);
   const [pruebaCodigo, setPruebaCodigo] = useState('');
   const [isConfirmingPrueba, setIsConfirmingPrueba] = useState(false);
 
@@ -125,29 +126,15 @@ export default function OrderMenuScreen({ route, navigation }: Props) {
     setIsDownloadingVouchers(true);
     try {
       const fileName = `Vouchers-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}.pdf`;
-      const destination = new File(Paths.cache, fileName);
-      if (destination.exists) destination.delete();
-
       const authHeader = getAuthHeader();
-      const task = File.createDownloadTask(getVoucherPdfUrl(folio, idAirport), destination, {
-        headers: authHeader ? { Authorization: authHeader } : undefined,
-      });
-      const downloaded = await task.downloadAsync();
-
-      if (!downloaded || !downloaded.exists || downloaded.size === 0) {
-        throw new Error('empty-download');
-      }
-
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(downloaded.uri, { mimeType: 'application/pdf', dialogTitle: 'Vouchers de la O.S.' });
-      } else {
-        Alert.alert('Descargado', 'El PDF se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
-      }
+      const file = await descargarArchivo(getVoucherPdfUrl(folio, idAirport), fileName, 'pdf', authHeader ? { Authorization: authHeader } : undefined);
+      setListo({ file, fileName, tipo: 'pdf', titulo: 'Vouchers', subtitulo: `O.S. ${folioDisplay}` });
     } catch (e) {
       Alert.alert(
         'No se pudo descargar',
-        'No hay vouchers guardados para esta O.S., o hubo un problema de conexión. Intenta de nuevo.'
+        e instanceof ArchivoInvalido
+          ? 'No hay vouchers guardados para esta O.S., o el servidor no entregó el PDF. Intenta de nuevo.'
+          : 'Hubo un problema de conexión. Intenta de nuevo.'
       );
     } finally {
       setIsDownloadingVouchers(false);
@@ -632,6 +619,7 @@ export default function OrderMenuScreen({ route, navigation }: Props) {
           </View>
         </Modal>
       </SafeAreaView>
+      <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
     </LinearGradient>
   );
 }

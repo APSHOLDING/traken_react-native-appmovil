@@ -15,11 +15,12 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
+import { ArchivoInvalido, descargarArchivo } from '../utils/descargas';
 import DateTimeField from '../components/DateTimeField';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -76,6 +77,7 @@ export default function DelayScreen({ route, navigation }: Props) {
   const [mail, setMail] = useState('');
   const [isSendingMail, setIsSendingMail] = useState(false);
   const [mailMsg, setMailMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [listo, setListo] = useState<ArchivoListo | null>(null);
 
   const formData: DelayFormData = {
     lang,
@@ -155,20 +157,11 @@ export default function DelayScreen({ route, navigation }: Props) {
       // 2) Respaldo: la imagen que genera el servidor (web, o si la exportacion local fallo).
       if (!fileUri) {
         if (destination.exists) destination.delete();
-        const task = File.createDownloadTask(await getDelayImageUrl(formData), destination);
-        const downloaded = await task.downloadAsync();
-        if (!downloaded || !downloaded.exists || downloaded.size === 0) {
-          throw new Error('empty-download');
-        }
+        const downloaded = await descargarArchivo(await getDelayImageUrl(formData), fileName, 'png');
         fileUri = downloaded.uri;
       }
+      setListo({ file: new File(fileUri), fileName, tipo: 'png', titulo: 'Aviso de retraso', subtitulo: [airlineText, flightText].filter(Boolean).join(' ') });
 
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(fileUri, { mimeType: 'image/png', dialogTitle: 'Aviso de Retraso' });
-      } else {
-        Alert.alert('Descargado', 'La imagen se guardó, pero este dispositivo no puede compartirla/abrirla directo.');
-      }
     } catch (e) {
       Alert.alert('No se pudo guardar la imagen', 'Intenta de nuevo. Si el problema sigue, avísanos con una captura.');
     } finally {
@@ -341,6 +334,7 @@ export default function DelayScreen({ route, navigation }: Props) {
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
     </LinearGradient>
   );
 }
