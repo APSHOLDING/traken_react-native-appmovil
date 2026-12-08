@@ -2,30 +2,34 @@ import { uploadVoucherPhoto } from '../api/client';
 
 /**
  * Sube las fotos de soporte escaneadas ANTES de que existiera el pasajero (Agregar Pax, Captura rapida).
- * `ids` son los pax_ids que regresa el servidor, en el mismo orden que `uris`.
+ * `ids` son los pax_ids que regresa el servidor, en el mismo orden que `fotos` (una o varias por pasajero).
  */
 export async function subirFotosPendientes(
   ids: number[] | undefined,
-  uris: (string | null | undefined)[],
+  fotos: (string[] | string | null | undefined)[],
   idOrder: number,
   idAirport: number
 ): Promise<{ subidas: number; fallidas: number }> {
   let subidas = 0;
   let fallidas = 0;
-  for (let i = 0; i < uris.length; i++) {
-    const uri = uris[i];
-    if (!uri) continue;
+  for (let i = 0; i < fotos.length; i++) {
+    const f = fotos[i];
+    const uris = (Array.isArray(f) ? f : f ? [f] : []).slice(0, 4);
+    if (!uris.length) continue;
     const idPax = ids?.[i];
     if (!idPax) {
-      fallidas++;
+      fallidas += uris.length;
       continue;
     }
-    try {
-      const r = await uploadVoucherPhoto(idPax, idOrder, idAirport, uri);
-      if (r.ok) subidas++;
-      else fallidas++;
-    } catch {
-      fallidas++;
+    // Cada foto va a su propio soporte (1 a 4).
+    for (let k = 0; k < uris.length; k++) {
+      try {
+        const r = await uploadVoucherPhoto(idPax, idOrder, idAirport, uris[k], k + 1);
+        if (r.ok) subidas++;
+        else fallidas++;
+      } catch {
+        fallidas++;
+      }
     }
   }
   return { subidas, fallidas };

@@ -14,10 +14,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
+import { ArchivoInvalido, descargarArchivo } from '../utils/descargas';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -56,6 +56,7 @@ export default function OpenOrdersScreen({ navigation }: Props) {
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
   const [qrOrder, setQrOrder] = useState<OpenOrderDTO | null>(null);
   const [commentsOrder, setCommentsOrder] = useState<OpenOrderDTO | null>(null);
+  const [listo, setListo] = useState<ArchivoListo | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const net = useNetInfo();
   const offline = net.isConnected === false || net.isInternetReachable === false;
@@ -125,24 +126,11 @@ export default function OpenOrdersScreen({ navigation }: Props) {
         Alert.alert('No se pudo exportar', res.error ?? 'Intenta de nuevo.');
         return;
       }
-      const destination = new File(Paths.cache, `ordenes_abiertas_${Date.now()}.xlsx`);
-      if (destination.exists) destination.delete();
-      const task = File.createDownloadTask(`${getSiteBaseUrl()}${res.url}`, destination);
-      const downloaded = await task.downloadAsync();
-      if (!downloaded || !downloaded.exists || downloaded.size === 0) {
-        throw new Error('empty-download');
-      }
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(downloaded.uri, {
-          mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-          dialogTitle: 'Órdenes Abiertas',
-        });
-      } else {
-        Alert.alert('Descargado', 'El Excel se guardó, pero este dispositivo no puede compartirlo/abrirlo directo.');
-      }
+      const fileName = `Ordenes-Abiertas-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      const file = await descargarArchivo(`${getSiteBaseUrl()}${res.url}`, fileName, 'xlsx');
+      setListo({ file, fileName, tipo: 'xlsx', titulo: 'Órdenes Abiertas', subtitulo: `${filtered.length} O.S.` });
     } catch (e) {
-      Alert.alert('No se pudo exportar', 'Revisa tu conexión e intenta de nuevo.');
+      Alert.alert('No se pudo exportar', e instanceof ArchivoInvalido ? 'El servidor no entregó el Excel. Intenta de nuevo.' : 'Revisa tu conexión e intenta de nuevo.');
     } finally {
       setIsExporting(false);
     }
@@ -408,6 +396,7 @@ export default function OpenOrdersScreen({ navigation }: Props) {
           folioDisplay={commentsOrder?.folio_display ?? ''}
         />
       </SafeAreaView>
+      <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
     </LinearGradient>
   );
 }

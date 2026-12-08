@@ -3,7 +3,6 @@ import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -14,10 +13,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { File, FileMode, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
+import { ArchivoInvalido, descargarArchivo } from '../utils/descargas';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -51,8 +50,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [firma, setFirma] = useState<FirmaLinksResponse | null>(null);
   const [firmaLoading, setFirmaLoading] = useState(false);
-  const [listo, setListo] = useState<{ file: File; fileName: string; titulo: string } | null>(null);
-  const insets = useSafeAreaInsets();
+  const [listo, setListo] = useState<ArchivoListo | null>(null);
 
   const {
     data,
@@ -82,25 +80,12 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         const fileName = `Reporte${firmaMode ? '-PARA-FIRMAR' : ''}-${folioDisplay.replace(/[^A-Za-z0-9-]/g, '')}-${label.replace(/[^A-Za-z0-9]/g, '')}.xlsx`;
         const url = getReportDownloadUrl(downloadPath);
 
-        // Se baja al cache con nombre claro y se abre o comparte ESE archivo.
-        const destination = new File(Paths.cache, fileName);
-        if (destination.exists) destination.delete();
-        const downloaded = await File.createDownloadTask(url, destination).downloadAsync();
-        if (!downloaded || !downloaded.exists || downloaded.size === 0) throw new Error('empty-download');
-        // Un .xlsx es un ZIP ("PK"). Si el servidor contesto texto (sesion, bloqueo), no se entrega un Excel vacio/corrupto.
-        const handle = downloaded.open(FileMode.ReadOnly);
-        let head: Uint8Array;
-        try { head = handle.readBytesSync(2); } finally { handle.close(); }
-        if (head.length < 2 || head[0] !== 0x50 || head[1] !== 0x4b) {
-          downloaded.delete();
-          throw new Error('not-xlsx');
-        }
-
-        setListo({ file: downloaded, fileName, titulo: (firmaMode ? 'Para firmar · ' : '') + label });
+        const file = await descargarArchivo(url, fileName, 'xlsx');
+        setListo({ file, fileName, tipo: 'xlsx', titulo: 'Reporte', subtitulo: (firmaMode ? 'Para firmar · ' : '') + label });
       } catch (e) {
         Alert.alert(
           'No se pudo descargar',
-          (e as Error)?.message === 'not-xlsx'
+          e instanceof ArchivoInvalido
             ? 'El servidor no entregó el Excel. Intenta de nuevo o escribe un correo abajo y usa "Enviar".'
             : 'Revisa tu internet e intenta de nuevo. Si no se puede, escribe un correo abajo y usa "Enviar".'
         );
@@ -110,37 +95,6 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
     },
     [data, folioDisplay]
   );
-
-  const compartirArchivo = useCallback(async (file: File, fileName: string) => {
-    if (!(await Sharing.isAvailableAsync())) {
-      Alert.alert('No disponible', 'Este dispositivo no permite compartir archivos.');
-      return;
-    }
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      UTI: 'org.openxmlformats.spreadsheetml.sheet',
-      dialogTitle: fileName,
-    });
-  }, []);
-
-  const abrirListo = useCallback(async () => {
-    if (!listo) return;
-    setListo(null);
-    try {
-      if (await listo.file.canPreview()) {
-        await listo.file.preview();
-        return;
-      }
-    } catch {}
-    // Sin visor de Excel instalado: queda el menu de compartir (Drive, WhatsApp, correo...).
-    await compartirArchivo(listo.file, listo.fileName).catch(() => {});
-  }, [listo, compartirArchivo]);
-
-  const compartirListo = useCallback(async () => {
-    if (!listo) return;
-    setListo(null);
-    await compartirArchivo(listo.file, listo.fileName).catch(() => {});
-  }, [listo, compartirArchivo]);
 
   const handleLoadFirma = useCallback(async () => {
     setFirmaLoading(true);
@@ -344,49 +298,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         )}
       </SafeAreaView>
 
-      <Modal visible={!!listo} transparent animationType="slide" onRequestClose={() => setListo(null)} statusBarTranslucent>
-        <Pressable style={styles.overlay} onPress={() => setListo(null)}>
-          <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} onPress={() => {}}>
-            <View style={styles.grab} />
-            <View style={styles.sheetHead}>
-              <View style={styles.fileIcon}>
-                <Ionicons name="document-text" size={26} color="#16a34a" />
-                <View style={styles.fileBadge}>
-                  <Ionicons name="checkmark" size={11} color="#fff" />
-                </View>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.sheetTitle}>Reporte listo</Text>
-                <Text style={styles.sheetSub} numberOfLines={1}>{listo?.titulo}</Text>
-              </View>
-              <Pressable onPress={() => setListo(null)} hitSlop={12} style={styles.sheetClose}>
-                <Ionicons name="close" size={20} color={p.textMuted} />
-              </Pressable>
-            </View>
-            <View style={styles.fileRow}>
-              <Ionicons name="grid-outline" size={14} color={p.textMuted} />
-              <Text style={styles.fileName} numberOfLines={1}>{listo?.fileName}</Text>
-            </View>
-
-            <Pressable style={({ pressed }) => [styles.optPrimary, pressed && styles.pressed]} onPress={abrirListo}>
-              <Ionicons name="open-outline" size={20} color="#fff" />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.optPrimaryText}>Abrir</Text>
-                <Text style={styles.optPrimaryHint}>Verlo en Excel, Sheets o el visor del teléfono</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color="rgba(255,255,255,0.8)" />
-            </Pressable>
-            <Pressable style={({ pressed }) => [styles.optSecondary, pressed && styles.pressed]} onPress={compartirListo}>
-              <Ionicons name="share-social-outline" size={20} color={p.accentText} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.optSecondaryText}>Compartir archivo</Text>
-                <Text style={styles.optSecondaryHint}>WhatsApp, correo, Drive…</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={p.textMuted} />
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
     </LinearGradient>
   );
 }
@@ -532,76 +444,5 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   downloadBtn: { backgroundColor: '#16a34a' },
   sendBtn: { backgroundColor: '#0891b2' },
   actionBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-  overlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: p.modalBg,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    gap: 10,
-  },
-  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: p.divider, marginBottom: 6 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  fileIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: 'rgba(22,163,74,0.12)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  fileBadge: {
-    position: 'absolute',
-    right: -3,
-    bottom: -3,
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: '#16a34a',
-    borderWidth: 2,
-    borderColor: p.modalBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetTitle: { color: p.text, fontSize: 17, fontWeight: '800' },
-  sheetSub: { color: p.textMuted, fontSize: 12.5, marginTop: 2 },
-  sheetClose: { width: 34, height: 34, borderRadius: 17, backgroundColor: p.cardStrong, alignItems: 'center', justifyContent: 'center' },
-  fileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: p.inputBg,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
-    marginBottom: 4,
-  },
-  fileName: { color: p.textMuted, fontSize: 12, flex: 1 },
-  optPrimary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#16a34a',
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  optPrimaryText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  optPrimaryHint: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, marginTop: 1 },
-  optSecondary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: p.accentSoft,
-    borderWidth: 1,
-    borderColor: p.accentBorder,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  optSecondaryText: { color: p.accentText, fontSize: 15, fontWeight: '800' },
-  optSecondaryHint: { color: p.textMuted, fontSize: 11.5, marginTop: 1 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   msgBox: { borderRadius: 10, padding: 10, marginTop: 4, alignItems: 'center' },
 });

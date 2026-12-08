@@ -61,6 +61,20 @@ export default function EditPaxScreen({ route, navigation }: Props) {
   const [breakfast, setBreakfast] = useState(pax.breakfast);
   const [lunch, setLunch] = useState(pax.lunch);
   const [dinner, setDinner] = useState(pax.dinner);
+  // Soportes 2 a 4: varias noches o un voucher por cada documento.
+  const slotInfo = (n: number) => {
+    const d = pax as unknown as Record<string, unknown>;
+    return {
+      url: (d[`voucher_img${n}_url`] as string | null | undefined) ?? null,
+      removed: !!d[`voucher_img${n}_removed`],
+      rotation: Number(d[`voucher_img${n}_rotation`] ?? 0) || 0,
+    };
+  };
+  const [extraSlots, setExtraSlots] = useState<number[]>(() => {
+    let last = 1;
+    for (let n = 2; n <= 4; n++) if (slotInfo(n).url || slotInfo(n).removed) last = n;
+    return Array.from({ length: last - 1 }, (_, i) => i + 2);
+  });
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -246,7 +260,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                   autoCapitalize="words"
                 />
 
-                <FieldLabel text="Foto de soporte / voucher" />
+                <FieldLabel text="Fotos de soporte / voucher" />
                 <VoucherPhotoSection
                   idPax={pax.id}
                   idOrder={folio}
@@ -256,6 +270,28 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                   initialRotation={pax.voucher_img_rotation}
                   onNameDetected={(detected) => setName(detected)}
                 />
+                {extraSlots.map((n) => (
+                  <View key={n} style={{ marginTop: 10 }}>
+                    <VoucherPhotoSection
+                      slot={n}
+                      idPax={pax.id}
+                      idOrder={folio}
+                      idAirport={idAirport}
+                      initialUrl={slotInfo(n).url}
+                      initialRemoved={slotInfo(n).removed}
+                      initialRotation={slotInfo(n).rotation}
+                    />
+                  </View>
+                ))}
+                {extraSlots.length < 3 && (
+                  <Pressable
+                    style={styles.addSlotBtn}
+                    onPress={() => setExtraSlots((s) => [...s, s.length + 2])}
+                  >
+                    <Ionicons name="add-circle-outline" size={16} color={p.accentText} />
+                    <Text style={styles.addSlotText}>Agregar otro soporte</Text>
+                  </Pressable>
+                )}
 
                 <FieldLabel text="Voucher (opcional)" />
                 <TextInput
@@ -402,6 +438,20 @@ function MealCounter({ label, value, onChange }: { label: string; value: number;
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   flex: { flex: 1 },
+  addSlotBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    marginTop: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: radii.input,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: p.accentText,
+  },
+  addSlotText: { color: p.accentText, fontSize: 13, fontWeight: '700' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

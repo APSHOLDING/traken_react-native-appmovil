@@ -2,12 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
+import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
+import { ArchivoInvalido, descargarArchivo } from '../utils/descargas';
 import type { ComponentProps } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useFocusEffect } from '@react-navigation/native';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { colors, radii } from '../theme/colors';
 import { useTheme } from '../context/ThemeContext';
@@ -172,6 +172,7 @@ export default function HomeScreen({ navigation }: Props) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const esAdminMaestro = user?.email?.toLowerCase() === ADMIN_MAESTRO_EMAIL;
   const [isDownloadingManual, setIsDownloadingManual] = useState(false);
+  const [listo, setListo] = useState<ArchivoListo | null>(null);
 
   const handleOpenManual = useCallback(async () => {
     setIsDownloadingManual(true);
@@ -182,37 +183,11 @@ export default function HomeScreen({ navigation }: Props) {
         return;
       }
       const fullUrl = `${getSiteBaseUrl()}${res.url}`;
-      // Opcion 1 (la mas confiable): abrir/descargar en el navegador del telefono, donde el PDF se ve y se guarda en Descargas.
-      const choice = await new Promise<'ver' | 'compartir' | 'no'>((resolve) =>
-        Alert.alert('Manual de Operaciones', '¿Qué quieres hacer?', [
-          { text: 'Ver / descargar', onPress: () => resolve('ver') },
-          { text: 'Compartir archivo', onPress: () => resolve('compartir') },
-          { text: 'Cancelar', style: 'cancel', onPress: () => resolve('no') },
-        ], { cancelable: true, onDismiss: () => resolve('no') })
-      );
-      if (choice === 'no') return;
-      if (choice === 'ver') {
-        await Linking.openURL(fullUrl);
-        return;
-      }
-      const destination = new File(Paths.cache, 'Manual-Operaciones.pdf');
-      if (destination.exists) destination.delete();
-      const task = File.createDownloadTask(fullUrl, destination);
-      const downloaded = await task.downloadAsync();
-      if (!downloaded || !downloaded.exists || downloaded.size === 0) {
-        throw new Error('empty-download');
-      }
-      // Comprueba que de verdad sea un PDF (si el servidor contesto otra cosa, no se comparte un archivo roto).
-      const head = new TextDecoder().decode((await downloaded.bytes()).slice(0, 5));
-      if (head !== '%PDF-') throw new Error('not-pdf');
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        await Sharing.shareAsync(downloaded.uri, { mimeType: 'application/pdf', dialogTitle: 'Manual de Operaciones' });
-      } else {
-        Alert.alert('Descargado', 'El manual se descargó pero no hay con qué abrirlo en este dispositivo.');
-      }
+      const fileName = 'Manual-Operaciones.pdf';
+      const file = await descargarArchivo(fullUrl, fileName, 'pdf');
+      setListo({ file, fileName, tipo: 'pdf', titulo: 'Manual de Operaciones' });
     } catch (e) {
-      Alert.alert('Sin conexión', 'No se pudo descargar el manual. Intenta de nuevo.');
+      Alert.alert('No se pudo descargar', e instanceof ArchivoInvalido ? 'El servidor no entregó el manual. Intenta de nuevo.' : 'Revisa tu conexión e intenta de nuevo.');
     } finally {
       setIsDownloadingManual(false);
     }
@@ -596,6 +571,7 @@ export default function HomeScreen({ navigation }: Props) {
       </SafeAreaView>
 
       <ThemePickerModal visible={showTheme} onClose={() => setShowTheme(false)} />
+      <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
       <HomeCustomizeModal
         visible={showCustomize}
         items={orderedCards.map((c) => ({ key: c.key, label: c.label, icon: c.icon, gradient: c.gradient }))}
