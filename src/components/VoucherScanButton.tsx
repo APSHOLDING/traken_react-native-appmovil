@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { pickVoucherPhoto } from '../utils/pickPhoto';
 import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
 import { logVoucherScan } from '../api/client';
 import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
-import { resizeForUpload } from '../utils/imageResize';
 
 type Props = {
   idOrder?: number;
@@ -32,28 +31,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
 
-  const pick = async (source: 'camera' | 'library'): Promise<string | null> => {
-    if (source === 'camera') {
-      const perm = await ImagePicker.requestCameraPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert('Permiso necesario', 'Activa el permiso de cámara.');
-        return null;
-      }
-      const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
-      if (res.canceled) return null;
-      const a = res.assets[0];
-      return resizeForUpload(a.uri, a.width, a.height);
-    }
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permiso necesario', 'Activa el permiso de galería.');
-      return null;
-    }
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-    if (res.canceled) return null;
-    const a = res.assets[0];
-    return resizeForUpload(a.uri, a.width, a.height);
-  };
+  const pick = pickVoucherPhoto;
 
   const handleStage = (stage: ScanStage) => {
     if (stage.kind === 'ai-loading') setMessage(stage.message);
