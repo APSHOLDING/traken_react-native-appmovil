@@ -6,6 +6,7 @@ import {
   Image,
   Linking,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -102,7 +103,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
   const handleTakePhoto = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) { Alert.alert('Permiso necesario', 'Activa el permiso de cámara.'); return; }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8, allowsEditing: Platform.OS === 'android' });
     if (res.canceled) return;
     const a = res.assets[0];
     const uri = await resizeForUpload(a.uri, a.width, a.height);
