@@ -17,6 +17,7 @@ import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'SlaList'>;
 
 const ESTADO_FILTERS: { key: SlaEstado | ''; label: string }[] = [
@@ -65,13 +66,13 @@ export default function SlaListScreen({ navigation }: Props) {
   const items: SlaListItem[] = data && !Array.isArray(data) ? (data as any).items : (data as any) ?? [];
   const nPruebas: number = data && !Array.isArray(data) ? (data as any).pruebas ?? 0 : 0;
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       items.filter((it) => {
         if (estado && it.estado !== estado) return false;
         if (!q) return true;
-        return `${it.folio_display} ${it.iata} ${it.airline} ${it.flight ?? ''}`.toLowerCase().includes(q);
+        return norm(`${it.folio_display} ${it.iata} ${it.airline} ${it.flight ?? ''}`).includes(q);
       }),
     [items, estado, q]
   );

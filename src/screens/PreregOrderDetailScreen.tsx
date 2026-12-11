@@ -32,6 +32,7 @@ import {
 } from '../api/client';
 import SelectField from '../components/SelectField';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { norm } from '../utils/buscar';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreregOrderDetail'>;
 
@@ -117,13 +118,13 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
     }, [load])
   );
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       pax.filter((p) => {
         if (filter === 'pendiente' && p.status !== 'pendiente') return false;
         if (!q) return true;
-        return `${p.name} ${p.code} ${p.phone ?? ''} ${p.voucher ?? ''}`.toLowerCase().includes(q);
+        return norm(`${p.name} ${p.code} ${p.phone ?? ''} ${p.voucher ?? ''}`).includes(q);
       }),
     [pax, filter, q]
   );
