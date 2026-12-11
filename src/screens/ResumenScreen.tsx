@@ -16,6 +16,7 @@ import { formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'Resumen'>;
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -79,8 +80,8 @@ export default function ResumenScreen({ navigation }: Props) {
 
   const paxOf = (r: { adultos: number; menores: number; infantes: number }) => r.adultos + r.menores + r.infantes;
   const shownRows = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = rows.filter((r) => !q || `${r.iata} ${r.airportName}`.toLowerCase().includes(q));
+    const q = norm(query);
+    const list = rows.filter((r) => !q || norm(`${r.iata} ${r.airportName}`).includes(q));
     const key = (r: ResumenRow) => (sortBy === 'pax' ? paxOf(r) : sortBy === 'operaciones' ? r.operaciones : r.habitaciones);
     return [...list].sort((a, b) => key(b) - key(a));
   }, [rows, query, sortBy]);

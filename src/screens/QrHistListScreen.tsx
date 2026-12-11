@@ -15,6 +15,7 @@ import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'QrHistList'>;
 
 /**
@@ -37,11 +38,11 @@ export default function QrHistListScreen({ navigation }: Props) {
   );
 
   const items = data ?? [];
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       q
-        ? items.filter((it) => `${it.folio_display} ${it.iata} ${it.flight ?? ''}`.toLowerCase().includes(q))
+        ? items.filter((it) => norm(`${it.folio_display} ${it.iata} ${it.flight ?? ''}`).includes(q))
         : items,
     [items, q]
   );

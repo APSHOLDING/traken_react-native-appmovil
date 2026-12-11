@@ -19,6 +19,7 @@ import DateRangeFilter from '../components/DateRangeFilter';
 
 import BrandMark from '../components/BrandMark';
 import { estadoOS, FILTROS_ESTADO, statusInfo } from '../utils/orderStatus';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'ReportesList'>;
 
 /**
@@ -50,11 +51,11 @@ export default function ReportesListScreen({ navigation }: Props) {
 
   const orders = result?.orders ?? [];
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = orders.filter((o) => {
     if (o.es_prueba && !verPruebas) return false;
     if (q) {
-      const hay = `${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`.toLowerCase().includes(q);
+      const hay = norm(`${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`).includes(q);
       if (!hay) return false;
     }
     if (estadoF && estadoOS(o.status) !== estadoF) return false;

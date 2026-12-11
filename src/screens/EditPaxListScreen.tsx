@@ -24,6 +24,7 @@ import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'EditPaxList'>;
 
 /**
@@ -60,9 +61,9 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
     }, [reload])
   );
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const list = items ?? [];
-  const filtered = q ? list.filter((p) => p.name.toLowerCase().includes(q)) : list;
+  const filtered = q ? list.filter((p) => norm(p.name).includes(q)) : list;
 
   // Acomodados por HABITACION (como en la web): un encabezado por cuarto y abajo sus pasajeros. El numero de cuarto es estable
   // aunque se filtre por nombre.

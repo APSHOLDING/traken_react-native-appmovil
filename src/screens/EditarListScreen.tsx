@@ -17,6 +17,7 @@ import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
 import BrandMark from '../components/BrandMark';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'EditarList'>;
 
 function statusInfo(status: string): { label: string; color: string; bg: string } {
@@ -54,13 +55,13 @@ export default function EditarListScreen({ navigation }: Props) {
 
   const orders = result?.orders ?? [];
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       orders.filter(
         (o) =>
           (verPruebas || !o.es_prueba) &&
-          (!q || `${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`.toLowerCase().includes(q))
+          (!q || norm(`${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`).includes(q))
       ),
     [orders, q, verPruebas]
   );

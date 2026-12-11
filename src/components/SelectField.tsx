@@ -5,6 +5,7 @@ import Ionicons from '../components/Ionicons';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
+import { norm } from '../utils/buscar';
 
 export interface SelectOption {
   id: number;
@@ -58,8 +59,8 @@ export default function SelectField({
 
   const selected = options.find((o) => o.id === selectedId);
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return q ? options.filter((o) => o.label.toLowerCase().includes(q)) : options;
+    const q = norm(query);
+    return q ? options.filter((o) => norm(o.label).includes(q)) : options;
   }, [options, query]);
 
   const open = () => {

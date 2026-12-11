@@ -11,6 +11,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { getPreregOrders, PreregOrderListItem } from '../api/client';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { norm } from '../utils/buscar';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PreregOrdersList'>;
 
@@ -55,11 +56,11 @@ export default function PreregOrdersListScreen({ navigation }: Props) {
     load();
   }, [load]);
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       q
-        ? orders.filter((o) => `${o.folio_display} ${o.iata} ${o.flight ?? ''}`.toLowerCase().includes(q))
+        ? orders.filter((o) => norm(`${o.folio_display} ${o.iata} ${o.flight ?? ''}`).includes(q))
         : orders,
     [orders, q]
   );

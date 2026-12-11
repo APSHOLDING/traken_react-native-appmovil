@@ -19,6 +19,7 @@ import DateRangeFilter from '../components/DateRangeFilter';
 
 import BrandMark from '../components/BrandMark';
 import { estadoOS, FILTROS_ESTADO, statusInfo } from '../utils/orderStatus';
+import { norm } from '../utils/buscar';
 type Props = NativeStackScreenProps<RootStackParamList, 'DetallesList'>;
 
 /**
@@ -53,15 +54,13 @@ export default function DetallesListScreen({ navigation }: Props) {
   const orders = result?.orders ?? [];
   const totalAnteriores = result?.totalAnteriores ?? 0;
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       orders.filter((o) => {
         if (o.es_prueba && !verPruebas) return false;
         if (q) {
-          const hay = `${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata} ${statusInfo(o.status).label}`
-            .toLowerCase()
-            .includes(q);
+          const hay = norm(`${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata} ${statusInfo(o.status).label}`).includes(q);
           if (!hay) return false;
         }
         if (estadoF && estadoOS(o.status) !== estadoF) return false;

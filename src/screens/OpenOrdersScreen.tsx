@@ -30,6 +30,7 @@ import CommentsModal from '../components/CommentsModal';
 import QrEncuestaModal from '../components/QrEncuestaModal';
 import PaxSearchBox from '../components/PaxSearchBox';
 import type { RootStackParamList } from '../navigation/RootNavigator';
+import { norm } from '../utils/buscar';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OpenOrders'>;
 
@@ -101,13 +102,13 @@ export default function OpenOrdersScreen({ navigation }: Props) {
     load();
   }, [load]);
 
-  const q = query.trim().toLowerCase();
+  const q = norm(query);
   const filtered = useMemo(
     () =>
       orders.filter(
         (o) =>
           (verPruebas || !o.es_prueba) &&
-          (!q || `${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`.toLowerCase().includes(q))
+          (!q || norm(`${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`).includes(q))
       ),
     [orders, q, verPruebas]
   );
