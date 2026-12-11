@@ -18,6 +18,7 @@ import PaxSearchBox from '../components/PaxSearchBox';
 import DateRangeFilter from '../components/DateRangeFilter';
 
 import BrandMark from '../components/BrandMark';
+import { estadoOS, FILTROS_ESTADO, statusInfo } from '../utils/orderStatus';
 type Props = NativeStackScreenProps<RootStackParamList, 'ReportesList'>;
 
 /**
@@ -56,7 +57,7 @@ export default function ReportesListScreen({ navigation }: Props) {
       const hay = `${o.folio_display} ${o.airline} ${o.flight ?? ''} ${o.iata}`.toLowerCase().includes(q);
       if (!hay) return false;
     }
-    if (estadoF && String(o.status ?? '').toLowerCase() !== estadoF) return false;
+    if (estadoF && estadoOS(o.status) !== estadoF) return false;
     const fecha = o.date_in ?? '';
     if (desde && (!fecha || fecha < desde)) return false;
     if (hasta && (!fecha || fecha > hasta)) return false;
@@ -91,7 +92,7 @@ export default function ReportesListScreen({ navigation }: Props) {
         </View>
 
         <View style={styles.chipRow}>
-          {[['', 'Todas'], ['abierta', 'Abiertas'], ['cerrada', 'Cerradas'], ['cancelada', 'Canceladas']].map(([k, l]) => (
+          {FILTROS_ESTADO.map(([k, l]) => (
             <Pressable key={k || 'todas'} style={[styles.chip, estadoF === k && styles.chipActive]} onPress={() => { setEstadoF(k); track('filtro', `Filtró Reportes por estado: ${l}`, { screen: 'ReportesList' }); }}>
               <Text style={[styles.chipText, estadoF === k && styles.chipTextActive]}>{l}</Text>
             </Pressable>
@@ -146,7 +147,7 @@ export default function ReportesListScreen({ navigation }: Props) {
               <View style={styles.emptyWrap}>
                 <Ionicons name="file-tray-outline" size={26} color={p.textMuted} />
                 <Text style={styles.emptyText}>
-                  {q ? 'Sin resultados para tu búsqueda.' : 'No tienes órdenes registradas.'}
+                  {q || estadoF || desde || hasta ? 'Ninguna O.S. coincide con la búsqueda o los filtros.' : 'No tienes órdenes registradas.'}
                 </Text>
               </View>
             }
@@ -166,7 +167,12 @@ export default function ReportesListScreen({ navigation }: Props) {
                     <Text style={styles.folioText}>#{item.folio_display}</Text>
                     {item.es_prueba ? <PruebaBadge /> : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <View style={[styles.statusBadge, { backgroundColor: statusInfo(item.status).bg }]}>
+                      <Text style={[styles.statusText, { color: statusInfo(item.status).color }]}>{statusInfo(item.status).label}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={16} color={p.textMuted} />
+                  </View>
                 </View>
                 <View style={styles.rows}>
                   <View style={styles.rowItem}>
@@ -190,6 +196,8 @@ export default function ReportesListScreen({ navigation }: Props) {
 }
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
+  statusBadge: { borderRadius: 20, paddingHorizontal: 9, paddingVertical: 3 },
+  statusText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginBottom: 10 },
   chip: {
     backgroundColor: p.card,
