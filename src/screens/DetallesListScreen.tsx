@@ -18,14 +18,8 @@ import PaxSearchBox from '../components/PaxSearchBox';
 import DateRangeFilter from '../components/DateRangeFilter';
 
 import BrandMark from '../components/BrandMark';
+import { estadoOS, FILTROS_ESTADO, statusInfo } from '../utils/orderStatus';
 type Props = NativeStackScreenProps<RootStackParamList, 'DetallesList'>;
-
-function statusInfo(status: string): { label: string; color: string; bg: string } {
-  const s = status.toLowerCase();
-  if (s === 'open') return { label: 'Abierta', color: '#166534', bg: '#dcfce7' };
-  if (s === 'cancel') return { label: 'Cancelada', color: '#991b1b', bg: '#fee2e2' };
-  return { label: 'Cerrada', color: '#475569', bg: '#e2e8f0' };
-}
 
 /**
  * Equivalente movil de op/modulos/details/inicio.php: lista de TODAS las
@@ -70,10 +64,7 @@ export default function DetallesListScreen({ navigation }: Props) {
             .includes(q);
           if (!hay) return false;
         }
-        if (estadoF) {
-          const k = o.status.toLowerCase() === 'open' ? 'open' : o.status.toLowerCase() === 'cancel' ? 'cancel' : 'closed';
-          if (k !== estadoF) return false;
-        }
+        if (estadoF && estadoOS(o.status) !== estadoF) return false;
         const fecha = o.date_in ?? '';
         if (desde && (!fecha || fecha < desde)) return false;
         if (hasta && (!fecha || fecha > hasta)) return false;
@@ -110,7 +101,7 @@ export default function DetallesListScreen({ navigation }: Props) {
         </View>
 
         <View style={styles.chipRow}>
-          {[['', 'Todas'], ['open', 'Abiertas'], ['closed', 'Cerradas'], ['cancel', 'Canceladas']].map(([k, l]) => (
+          {FILTROS_ESTADO.map(([k, l]) => (
             <Pressable key={k || 'todas'} style={[styles.chip, estadoF === k && styles.chipActive]} onPress={() => { setEstadoF(k); track('filtro', `Filtró Detalles O.S. por estado: ${l}`, { screen: 'DetallesList' }); }}>
               <Text style={[styles.chipText, estadoF === k && styles.chipTextActive]}>{l}</Text>
             </Pressable>
@@ -165,7 +156,7 @@ export default function DetallesListScreen({ navigation }: Props) {
               <View style={styles.emptyWrap}>
                 <Ionicons name="file-tray-outline" size={26} color={p.textMuted} />
                 <Text style={styles.emptyText}>
-                  {q ? 'Sin resultados para tu búsqueda.' : 'No tienes órdenes registradas.'}
+                  {q || estadoF || desde || hasta ? 'Ninguna O.S. coincide con la búsqueda o los filtros.' : 'No tienes órdenes registradas.'}
                 </Text>
               </View>
             }

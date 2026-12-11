@@ -15,15 +15,16 @@ import {
 } from '../utils/biometric';
 
 /** Si la app estuvo en segundo plano mas de esto, se vuelve a pedir la huella. */
-const RELOCK_AFTER_MS = 60_000;
+const RELOCK_AFTER_MS = 5 * 60_000;
 
 type Phase = 'checking' | 'locked' | 'open';
 
 /**
  * Candado de huella/rostro sobre la sesion guardada.
  *  - Sin sesion (login) o sin huella activada: no hace nada.
- *  - Con sesion y huella activada: al abrir la app (o volver tras 1 min en
- *    segundo plano) pide la huella antes de mostrar nada.
+ *  - Con sesion y huella activada: al abrir la app pide la huella antes de mostrar nada.
+ *  - Al volver tras 5 min en segundo plano la pide otra vez, pero como capa encima: las pantallas
+ *    siguen montadas y no se pierde lo que se estaba capturando.
  *  - Tras un inicio de sesion con contrasena, ofrece activar la huella una vez.
  */
 export default function BiometricGate({ children }: { children: React.ReactNode }) {
@@ -33,6 +34,7 @@ export default function BiometricGate({ children }: { children: React.ReactNode 
   const decidedForToken = useRef<string | null | undefined>(undefined);
   const backgroundedAt = useRef<number | null>(null);
   const prompting = useRef(false);
+  const shown = useRef(false);
 
   const unlock = useCallback(async () => {
     if (prompting.current) return;
@@ -118,10 +120,11 @@ export default function BiometricGate({ children }: { children: React.ReactNode 
     return () => sub.remove();
   }, [token, unlock]);
 
-  if (phase === 'open') return <>{children}</>;
+  if (phase === 'open') shown.current = true;
 
-  return (
-    <LinearGradient colors={['#ffffff', '#f3f6fb']} style={styles.flex}>
+  // La misma estructura abierta o bloqueada, para que React no vuelva a montar las pantallas.
+  const lock = phase === 'open' ? null : (
+    <LinearGradient colors={['#ffffff', '#f3f6fb']} style={shown.current ? StyleSheet.absoluteFill : styles.flex}>
       <StatusBar style="dark" />
       <View style={styles.center}>
         <Image source={require('../../assets/logo-traken.png')} style={styles.logo} resizeMode="contain" />
@@ -152,6 +155,14 @@ export default function BiometricGate({ children }: { children: React.ReactNode 
         )}
       </View>
     </LinearGradient>
+  );
+
+  if (!shown.current) return lock;
+  return (
+    <View style={styles.flex}>
+      {children}
+      {lock}
+    </View>
   );
 }
 
