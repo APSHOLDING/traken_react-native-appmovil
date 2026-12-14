@@ -5,13 +5,15 @@ import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
-import { logVoucherScan } from '../api/client';
+import { logVoucherScan, scanSupportAI } from '../api/client';
 import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
 
 type Props = {
   idOrder?: number;
   idAirport?: number;
   onNameDetected: (name: string) => void;
+  /** Se llama cuando se detecta un PNR/número de voucher en la misma foto. */
+  onVoucherDetected?: (codigo: string) => void;
   /** La foto escaneada, para subirla como soporte cuando exista el pasajero. */
   onPhoto?: (uri: string) => void;
 };
@@ -20,7 +22,7 @@ type Props = {
  * Escaneo para cuando el pasajero AUN NO EXISTE (Agregar Pax, Captura rapida): autocompleta el nombre y
  * entrega la foto por `onPhoto`, que la pantalla sube como soporte en cuanto el servidor crea al pasajero.
  */
-export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, onPhoto }: Props) {
+export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, onVoucherDetected, onPhoto }: Props) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [scanning, setScanning] = useState(false);
@@ -30,6 +32,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
   const [guess, setGuess] = useState('');
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
+  const voucherCodigoRef = React.useRef<string | null>(null);
 
   const pick = pickVoucherPhoto;
 
@@ -56,6 +59,12 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     setShowGuess(false);
     setShowOcrOption(false);
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
+    if (onVoucherDetected) {
+      voucherCodigoRef.current = null;
+      scanSupportAI(uri, idOrder, idAirport)
+        .then((res) => { if (res.ok && res.codigo) voucherCodigoRef.current = res.codigo; })
+        .catch(() => {});
+    }
   };
 
   const usarOcr = async () => {
@@ -91,6 +100,10 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
 
   const usar = () => {
     if (guess.trim()) onNameDetected(guess.trim());
+    if (voucherCodigoRef.current && onVoucherDetected) {
+      onVoucherDetected(voucherCodigoRef.current);
+      voucherCodigoRef.current = null;
+    }
     setShowGuess(false);
     setPendingUri(null);
   };
