@@ -138,10 +138,13 @@ export default function VoucherPhotoSection({
     if (guessedName.trim() && onNameDetected) {
       onNameDetected(guessedName.trim());
     }
-    if (voucherCodigoRef.current && onVoucherDetected) {
+    if (voucherCodigoRef.current) {
       const codigo = await voucherCodigoRef.current;
-      if (codigo) onVoucherDetected(codigo);
+      Alert.alert('DEBUG scanSupport', codigo ? `codigo: ${codigo}` : 'sin codigo (null/vacío)');
+      if (codigo && onVoucherDetected) onVoucherDetected(codigo);
       voucherCodigoRef.current = null;
+    } else {
+      Alert.alert('DEBUG scanSupport', 'promesa nula — onVoucherDetected no pasado o empezarEscaneo no llamado');
     }
     if (!pendingUri) {
       setShowGuess(false);

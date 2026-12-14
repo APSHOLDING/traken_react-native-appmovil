@@ -99,13 +99,10 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
 
   const usar = async () => {
     if (guess.trim()) onNameDetected(guess.trim());
-    if (voucherCodigoRef.current) {
+    if (voucherCodigoRef.current && onVoucherDetected) {
       const codigo = await voucherCodigoRef.current;
-      Alert.alert('DEBUG scanSupport', codigo ? `codigo: ${codigo}` : 'sin codigo (null/vacío)');
-      if (codigo && onVoucherDetected) onVoucherDetected(codigo);
+      if (codigo) onVoucherDetected(codigo);
       voucherCodigoRef.current = null;
-    } else {
-      Alert.alert('DEBUG scanSupport', 'promesa nula (onVoucherDetected no pasado o empezar no llamado)');
     }
     setShowGuess(false);
     setPendingUri(null);
