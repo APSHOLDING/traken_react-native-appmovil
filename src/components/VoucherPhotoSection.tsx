@@ -62,7 +62,7 @@ export default function VoucherPhotoSection({
   const [showGuess, setShowGuess] = useState(false);
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
-  const voucherCodigoRef = React.useRef<string | null>(null);
+  const voucherCodigoRef = React.useRef<Promise<string | null> | null>(null);
 
   const pickPhoto = pickVoucherPhoto;
 
@@ -91,10 +91,9 @@ export default function VoucherPhotoSection({
     setGuessedName('');
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
-      voucherCodigoRef.current = null;
-      scanSupportAI(uri, idOrder, idAirport)
-        .then((res) => { if (res.ok && res.codigo) voucherCodigoRef.current = res.codigo; })
-        .catch(() => {});
+      voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
+        .then((res) => (res.ok && res.codigo ? res.codigo : null))
+        .catch(() => null);
     }
   };
 
@@ -140,7 +139,8 @@ export default function VoucherPhotoSection({
       onNameDetected(guessedName.trim());
     }
     if (voucherCodigoRef.current && onVoucherDetected) {
-      onVoucherDetected(voucherCodigoRef.current);
+      const codigo = await voucherCodigoRef.current;
+      if (codigo) onVoucherDetected(codigo);
       voucherCodigoRef.current = null;
     }
     if (!pendingUri) {
