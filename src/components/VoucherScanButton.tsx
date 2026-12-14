@@ -61,7 +61,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
       voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
-        .then((res) => (res.ok && res.codigo ? res.codigo : null))
+        .then((res) => (res.ok ? (res.voucher || res.codigo || null) : null))
         .catch(() => null);
     }
   };

@@ -92,7 +92,7 @@ export default function VoucherPhotoSection({
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
       voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
-        .then((res) => (res.ok && res.codigo ? res.codigo : null))
+        .then((res) => (res.ok ? (res.voucher || res.codigo || null) : null))
         .catch(() => null);
     }
   };
@@ -138,13 +138,10 @@ export default function VoucherPhotoSection({
     if (guessedName.trim() && onNameDetected) {
       onNameDetected(guessedName.trim());
     }
-    if (voucherCodigoRef.current) {
+    if (voucherCodigoRef.current && onVoucherDetected) {
       const codigo = await voucherCodigoRef.current;
-      Alert.alert('DEBUG scanSupport', codigo ? `codigo: ${codigo}` : 'sin codigo (null/vacío)');
-      if (codigo && onVoucherDetected) onVoucherDetected(codigo);
+      if (codigo) onVoucherDetected(codigo);
       voucherCodigoRef.current = null;
-    } else {
-      Alert.alert('DEBUG scanSupport', 'promesa nula — onVoucherDetected no pasado o empezarEscaneo no llamado');
     }
     if (!pendingUri) {
       setShowGuess(false);
