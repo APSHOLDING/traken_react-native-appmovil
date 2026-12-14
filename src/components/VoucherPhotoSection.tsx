@@ -92,7 +92,11 @@ export default function VoucherPhotoSection({
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
       voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
-        .then((res) => (res.ok ? (res.voucher || res.codigo || null) : null))
+        .then((res) => {
+          if (!res.ok) return null;
+          if (res.pnr && res.voucher) return res.pnr + ' / ' + res.voucher;
+          return res.pnr || res.voucher || res.codigo || null;
+        })
         .catch(() => null);
     }
   };
