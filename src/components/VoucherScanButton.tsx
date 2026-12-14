@@ -32,7 +32,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
   const [guess, setGuess] = useState('');
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
-  const voucherCodigoRef = React.useRef<string | null>(null);
+  const voucherCodigoRef = React.useRef<Promise<string | null> | null>(null);
 
   const pick = pickVoucherPhoto;
 
@@ -60,10 +60,13 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     setShowOcrOption(false);
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
-      voucherCodigoRef.current = null;
-      scanSupportAI(uri, idOrder, idAirport)
-        .then((res) => { if (res.ok && res.codigo) voucherCodigoRef.current = res.codigo; })
-        .catch(() => {});
+      voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
+        .then((res) => {
+          if (!res.ok) return null;
+          if (res.pnr && res.voucher) return res.pnr + ' / ' + res.voucher;
+          return res.pnr || res.voucher || res.codigo || null;
+        })
+        .catch(() => null);
     }
   };
 
@@ -98,10 +101,11 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     logVoucherScan('manual', false, idOrder, idAirport);
   };
 
-  const usar = () => {
+  const usar = async () => {
     if (guess.trim()) onNameDetected(guess.trim());
     if (voucherCodigoRef.current && onVoucherDetected) {
-      onVoucherDetected(voucherCodigoRef.current);
+      const codigo = await voucherCodigoRef.current;
+      if (codigo) onVoucherDetected(codigo);
       voucherCodigoRef.current = null;
     }
     setShowGuess(false);
