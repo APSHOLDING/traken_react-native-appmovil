@@ -5,7 +5,7 @@ import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
-import { removeVoucherPhoto, restoreVoucherPhoto, rotateVoucherPhoto, uploadVoucherPhoto, logVoucherScan } from '../api/client';
+import { removeVoucherPhoto, restoreVoucherPhoto, rotateVoucherPhoto, uploadVoucherPhoto, logVoucherScan, scanSupportAI } from '../api/client';
 import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
 import { pickVoucherPhoto } from '../utils/pickPhoto';
 
@@ -19,6 +19,8 @@ type Props = {
   /** Se llama cuando se detecta/confirma un nombre, para autocompletar el
    * campo "Nombre" de la pantalla que use este componente. */
   onNameDetected?: (name: string) => void;
+  /** Se llama cuando se detecta un PNR/número de voucher en la misma foto. */
+  onVoucherDetected?: (codigo: string) => void;
   /** Soporte 1 a 4 (la web permite hasta 4 por pasajero). */
   slot?: number;
 };
@@ -39,6 +41,7 @@ export default function VoucherPhotoSection({
   initialRemoved,
   initialRotation,
   onNameDetected,
+  onVoucherDetected,
   slot = 1,
 }: Props) {
   const p = useTheme();
@@ -59,6 +62,7 @@ export default function VoucherPhotoSection({
   const [showGuess, setShowGuess] = useState(false);
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
+  const voucherCodigoRef = React.useRef<string | null>(null);
 
   const pickPhoto = pickVoucherPhoto;
 
@@ -86,6 +90,12 @@ export default function VoucherPhotoSection({
     setShowOcrOption(false);
     setGuessedName('');
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
+    if (onVoucherDetected) {
+      voucherCodigoRef.current = null;
+      scanSupportAI(uri, idOrder, idAirport)
+        .then((res) => { if (res.ok && res.codigo) voucherCodigoRef.current = res.codigo; })
+        .catch(() => {});
+    }
   };
 
   const usarOcrLocal = async () => {
@@ -128,6 +138,10 @@ export default function VoucherPhotoSection({
   const confirmarNombreYGuardarFoto = async () => {
     if (guessedName.trim() && onNameDetected) {
       onNameDetected(guessedName.trim());
+    }
+    if (voucherCodigoRef.current && onVoucherDetected) {
+      onVoucherDetected(voucherCodigoRef.current);
+      voucherCodigoRef.current = null;
     }
     if (!pendingUri) {
       setShowGuess(false);

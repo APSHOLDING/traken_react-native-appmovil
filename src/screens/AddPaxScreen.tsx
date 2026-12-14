@@ -24,7 +24,6 @@ import type { ThemeTokens } from '../theme/themes';
 import { addPaxToRoom, getHotelSuggestions, getHotelsForOrder, HotelSuggestion, getPreregListForOs, HotelDTO, PaxType, PreregListItem } from '../api/client';
 import { addPax } from '../api/queuedWrites';
 import VoucherScanButton from '../components/VoucherScanButton';
-import SupportScanButton from '../components/SupportScanButton';
 import FotoAdjunta from '../components/FotoAdjunta';
 import { pickVoucherPhoto } from '../utils/pickPhoto';
 import { avisoFotos, subirFotosPendientes } from '../utils/voucherPhotos';
@@ -764,6 +763,7 @@ function PassengerCard({
           idOrder={idOrder}
           idAirport={idAirport}
           onNameDetected={(detected) => onChange({ name: detected })}
+          onVoucherDetected={(codigo) => onChange({ voucher: codigo })}
           onPhoto={agregarFoto}
         />
       </View>
@@ -777,15 +777,6 @@ function PassengerCard({
         style={styles.input}
         autoCapitalize="characters"
       />
-
-      <View style={{ marginTop: 8, marginBottom: 4 }}>
-        <SupportScanButton
-          idOrder={idOrder}
-          idAirport={idAirport}
-          onDetected={(codigo) => onChange({ voucher: codigo })}
-          onPhoto={agregarFoto}
-        />
-      </View>
 
       <FieldLabel text="Fotos de soporte (opcional)" />
       <View style={styles.fotoRow}>

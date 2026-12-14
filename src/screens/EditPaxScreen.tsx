@@ -269,6 +269,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                   initialRemoved={pax.voucher_img_removed}
                   initialRotation={pax.voucher_img_rotation}
                   onNameDetected={(detected) => setName(detected)}
+                  onVoucherDetected={(codigo) => setVoucher(codigo)}
                 />
                 {extraSlots.map((n) => (
                   <View key={n} style={{ marginTop: 10 }}>
