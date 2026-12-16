@@ -751,11 +751,11 @@ function PassengerCard({
       <FieldLabel text="Nombre completo" />
       <TextInput
         value={passenger.name}
-        onChangeText={(t) => onChange({ name: t })}
-        placeholder="Nombre completo del pasajero"
+        onChangeText={(t) => onChange({ name: t.toUpperCase() })}
+        placeholder="NOMBRE COMPLETO DEL PASAJERO"
         placeholderTextColor={p.placeholder}
         style={styles.input}
-        autoCapitalize="words"
+        autoCapitalize="characters"
       />
 
       <View style={{ marginTop: 8, marginBottom: 4 }}>
