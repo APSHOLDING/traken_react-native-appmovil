@@ -253,11 +253,11 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                 <FieldLabel text="Nombre completo" />
                 <TextInput
                   value={name}
-                  onChangeText={setName}
-                  placeholder="Nombre completo del pasajero"
+                  onChangeText={(t) => setName(t.toUpperCase())}
+                  placeholder="NOMBRE COMPLETO DEL PASAJERO"
                   placeholderTextColor={p.placeholder}
                   style={styles.input}
-                  autoCapitalize="words"
+                  autoCapitalize="characters"
                 />
 
                 <FieldLabel text="Fotos de soporte / voucher" />

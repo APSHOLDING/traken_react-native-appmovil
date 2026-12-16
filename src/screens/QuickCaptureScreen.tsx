@@ -533,10 +533,10 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                         <TextInput
                           style={styles.field}
                           value={x.name}
-                          onChangeText={(v) => updatePax(r.id, k, { name: v })}
-                          placeholder="Nombre completo"
+                          onChangeText={(v) => updatePax(r.id, k, { name: v.toUpperCase() })}
+                          placeholder="NOMBRE COMPLETO"
                           placeholderTextColor={p.textMuted}
-                          autoCapitalize="words"
+                          autoCapitalize="characters"
                         />
                         <View style={styles.chipRow}>
                           {(['adulto', 'nino', 'infante'] as const).map((tp) => (
