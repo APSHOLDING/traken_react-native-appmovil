@@ -5,6 +5,10 @@
 # - Si cambió (paquetes nativos, permisos, app.json): AAB nuevo (perfil
 #   production-play) que se sube solo a Google Play, pista Producción. Tras la
 #   revisión de Google, Miradore lo instala por Managed Google Play.
+# iOS sigue la misma regla con el perfil app-store: si no cambió lo nativo, OTA;
+# si cambió, IPA nuevo que queda en TestFlight. Mandarlo a revisión de Apple es
+# manual (App Store Connect → la versión → Submit for Review). La API Key de
+# App Store Connect vive en EAS (eas credentials -p ios).
 name: Publicar en producción
 
 on:
@@ -52,3 +56,39 @@ jobs:
     params:
       channel: production
       platform: android
+
+  buscar_ipa:
+    name: ¿Ya hay IPA con esta huella?
+    needs: [huella]
+    type: get-build
+    params:
+      platform: ios
+      profile: app-store
+      fingerprint_hash: ${{ needs.huella.outputs.ios_fingerprint_hash }}
+
+  compilar_ipa:
+    name: IPA nuevo (cambió lo nativo)
+    needs: [buscar_ipa]
+    if: ${{ !needs.buscar_ipa.outputs.build_id }}
+    type: build
+    params:
+      platform: ios
+      profile: app-store
+
+  subir_app_store:
+    name: Subir a App Store Connect
+    needs: [compilar_ipa]
+    type: submit
+    params:
+      profile: app-store
+      build_id: ${{ needs.compilar_ipa.outputs.build_id }}
+
+  actualizar_ios:
+    name: Actualización por OTA (iOS)
+    needs: [buscar_ipa]
+    if: ${{ needs.buscar_ipa.outputs.build_id }}
+    type: update
+    environment: production
+    params:
+      channel: production
+      platform: ios
