@@ -9,7 +9,8 @@
     "backgroundColor": "#16214d",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "mx.apsholding.traken"
+      "bundleIdentifier": "mx.apsholding.traken",
+      "config": { "usesNonExemptEncryption": false }
     },
     "android": {
       "package": "mx.apsholding.traken",
