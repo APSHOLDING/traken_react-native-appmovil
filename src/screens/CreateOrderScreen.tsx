@@ -407,7 +407,10 @@ export default function CreateOrderScreen({ navigation }: Props) {
       if (codigoVerif) {
         setBlockedError('Sin conexión. Intenta de nuevo.');
       } else {
-        Alert.alert('Sin conexión', 'No se pudo crear la O.S. Intenta de nuevo.');
+        Alert.alert(
+          'Sin conexión',
+          'No hubo respuesta del servidor. Crear una O.S. necesita internet. Si vuelves a tocar CREAR no se duplica: si ya se había creado, te muestra esa misma.'
+        );
       }
     }
   };
