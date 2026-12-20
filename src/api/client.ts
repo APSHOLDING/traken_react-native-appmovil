@@ -750,8 +750,22 @@ export interface CreateOrderResponse {
 
 export async function createOrder(payload: CreateOrderPayload, idemKey?: string): Promise<CreateOrderResponse> {
   // La misma llave en cada reintento de ESTA captura: si el primer envio si llego al servidor, el reintento NO crea una segunda O.S.
-  const { data } = await api.post<CreateOrderResponse>('/orders/createOrder.php', payload, idemKey ? { headers: { 'X-Idempotency-Key': idemKey } } : undefined);
-  return data;
+  // Sin respuesta (señal mala) o 409 "ya se esta procesando": se reintenta solo con la misma llave; el servidor
+  // devuelve la O.S. ya creada en vez de crear otra.
+  for (let intento = 0; ; intento++) {
+    try {
+      const { data } = await api.post<CreateOrderResponse>('/orders/createOrder.php', payload, {
+        timeout: 45000,
+        ...(idemKey ? { headers: { 'X-Idempotency-Key': idemKey } } : {}),
+      });
+      return data;
+    } catch (e: any) {
+      const st = e?.response?.status;
+      const reintentable = !!idemKey && (!e?.response || (st === 409 && e.response.data?.retry));
+      if (!reintentable || intento >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 3000 * (intento + 1)));
+    }
+  }
 }
 
 /**
