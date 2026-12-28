@@ -106,6 +106,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     if (voucherCodigoRef.current && onVoucherDetected) {
       const codigo = await voucherCodigoRef.current;
       if (codigo) onVoucherDetected(codigo);
+      else Alert.alert('No se leyó el PNR/voucher', 'Escríbelo a mano en el campo Voucher o intenta con otra foto.');
       voucherCodigoRef.current = null;
     }
     setShowGuess(false);
