@@ -80,7 +80,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
     setHotels(hotelsRes.hotels ?? []);
     setExistingNames(new Set((paxRes.items ?? []).map((p) => normalize(p.name))));
     if (detailRes.ok && detailRes.order) {
-      setFSalida((detailRes.order.date_out ?? '').slice(0, 10) || new Date().toISOString().slice(0, 10));
+      setFSalida((detailRes.order.date_out ?? '').slice(0, 10) || (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; })());
       setHora((detailRes.order.hour ?? '12:00').slice(0, 5));
     }
     return hotelsRes.hotels ?? [];

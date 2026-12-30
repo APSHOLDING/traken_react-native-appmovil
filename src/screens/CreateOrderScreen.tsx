@@ -62,7 +62,10 @@ function formatSavedAt(ms: number) {
 function todayISO(offsetDays = 0): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  // Fecha LOCAL del telefono: toISOString() usa UTC y desde las 20:00 (PUJ) / 19:00 (CUN) ya devolvia el dia de manana.
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
 function nowHHmm(): string {

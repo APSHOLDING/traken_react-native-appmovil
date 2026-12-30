@@ -66,7 +66,7 @@ export default function DelayScreen({ route, navigation }: Props) {
   const [dest, setDest] = useState('');
   const [pickup, setPickup] = useState('01:00');
   const [departure, setDeparture] = useState('04:30');
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`; });
 
   const [showNotice, setShowNotice] = useState(false);
   const [logo, setLogo] = useState<NoticeLogo>(null);
