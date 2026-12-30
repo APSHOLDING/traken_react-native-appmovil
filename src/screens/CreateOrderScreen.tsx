@@ -100,6 +100,20 @@ function formatDateDisplay(iso: string): string {
   return `${String(d.getDate()).padStart(2, '0')} ${MESES_CORTOS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
+/** A qué día cae la fecha de servicio según el reloj LOCAL del teléfono: 'HOY' | 'MAÑANA' | 'AYER' | 'en N días' | 'hace N días'. */
+function relDia(iso: string): string {
+  const d = parseISODate(iso);
+  const n = new Date();
+  const k = Math.round(
+    (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() -
+      new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86400000,
+  );
+  if (k === 0) return 'HOY';
+  if (k === 1) return 'MAÑANA';
+  if (k === -1) return 'AYER';
+  return k > 1 ? `en ${k} días` : `hace ${-k} días`;
+}
+
 /** Misma regla que op/modulos/create/valida.js: solo el día 1 del mes se
  * permite registrar con fecha del mes anterior; del día 2 en adelante, solo
  * mes actual o futuro. */
@@ -683,6 +697,9 @@ export default function CreateOrderScreen({ navigation }: Props) {
                     </Pressable>
                   </View>
                 </View>
+                <Text style={{ fontSize: 12, marginTop: 6, color: relDia(dateIn) === 'HOY' ? p.accentText : '#b45309' }}>
+                  {`El servicio será ${relDia(dateIn)} (${formatDateDisplay(dateIn)}). La fecha es del servicio, no de hoy.`}
+                </Text>
 
                 <FieldLabel text="Hora Pick Up" />
                 <Pressable style={styles.pickerField} onPress={() => setActivePicker('hour')}>
