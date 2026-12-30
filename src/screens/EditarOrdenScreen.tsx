@@ -28,6 +28,7 @@ import {
   getCreateOrderOptions,
   getEditOrderInfo,
   NamedOption,
+  requestErrorAlert,
   updateOrder,
   UpdateOrderHotelInput,
 } from '../api/client';
@@ -279,7 +280,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
         Alert.alert('No se pudo guardar', res.error ?? 'Intenta de nuevo.');
       }
     } catch (e) {
-      Alert.alert('Sin conexión', 'No se pudo guardar. Intenta de nuevo.');
+      Alert.alert(...requestErrorAlert(e, 'No se pudo guardar', 'No se pudo guardar. Intenta de nuevo.'));
     } finally {
       setIsSaving(false);
     }

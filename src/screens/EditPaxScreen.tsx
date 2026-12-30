@@ -21,7 +21,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
-import { deletePax, deleteRoom, ExistingPaxDTO, getHotelsForOrder, getOrderPax, HotelDTO, PaxType, updatePax } from '../api/client';
+import { deletePax, deleteRoom, ExistingPaxDTO, getHotelsForOrder, getOrderPax, HotelDTO, PaxType, requestErrorAlert, updatePax } from '../api/client';
 import VoucherPhotoSection from '../components/VoucherPhotoSection';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
@@ -137,7 +137,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
         { text: 'OK', onPress: () => navigation.goBack() },
       ]);
     } catch (e) {
-      Alert.alert('Sin conexión', 'No se pudo guardar. Intenta de nuevo.');
+      Alert.alert(...requestErrorAlert(e, 'No se pudo guardar', 'No se pudo guardar. Intenta de nuevo.'));
     } finally {
       setIsSaving(false);
     }
@@ -159,7 +159,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
               Alert.alert('No se pudo eliminar', res.error ?? res.msg ?? 'Intenta de nuevo.');
             }
           } catch (e) {
-            Alert.alert('Sin conexión', 'No se pudo eliminar. Intenta de nuevo.');
+            Alert.alert(...requestErrorAlert(e, 'No se pudo eliminar', 'No se pudo eliminar. Intenta de nuevo.'));
           } finally {
             setIsDeleting(false);
           }
@@ -188,7 +188,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                 Alert.alert('No se pudo eliminar', res.error ?? res.msg ?? 'Intenta de nuevo.');
               }
             } catch (e) {
-              Alert.alert('Sin conexión', 'No se pudo eliminar. Intenta de nuevo.');
+              Alert.alert(...requestErrorAlert(e, 'No se pudo eliminar', 'No se pudo eliminar. Intenta de nuevo.'));
             } finally {
               setIsDeleting(false);
             }
@@ -238,6 +238,11 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                     />
                   ))}
                 </ChipRow>
+                {!hotels.some((h) => h.id === idHotel) && (
+                  <Text style={styles.errorText}>
+                    El hotel de este pasajero no está en los hoteles de la O.S. Elige uno para poder guardar.
+                  </Text>
+                )}
 
                 {showOcupation && (
                   <>

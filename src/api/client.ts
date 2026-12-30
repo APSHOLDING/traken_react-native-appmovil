@@ -102,6 +102,15 @@ api.interceptors.response.use(
   }
 );
 
+/** Titulo y texto para avisar de una peticion fallida. axios tambien lanza con 4xx/5xx:
+ * "Sin conexión" solo es cierto cuando no hubo respuesta del servidor. */
+export function requestErrorAlert(e: any, title: string, offlineMsg: string): [string, string] {
+  if (!e?.response) return ['Sin conexión', offlineMsg];
+  const d = e.response.data;
+  const msg = [e.userMessage, d?.error, d?.msg].find((m) => typeof m === 'string' && m);
+  return [title, msg ?? `Error ${e.response.status} del servidor. Intenta de nuevo.`];
+}
+
 /** Cambia a que ambiente (sandbox/production) le pega TODA la app -- las
  * URLs absolutas que arman otras funciones de este archivo (PDF de
  * vouchers, imagen de Delay, descarga de reportes) tambien se recalculan
