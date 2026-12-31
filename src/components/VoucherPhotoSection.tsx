@@ -5,8 +5,8 @@ import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
-import { removeVoucherPhoto, restoreVoucherPhoto, rotateVoucherPhoto, uploadVoucherPhoto, logVoucherScan, scanSupportAI } from '../api/client';
-import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
+import { removeVoucherPhoto, restoreVoucherPhoto, rotateVoucherPhoto, uploadVoucherPhoto, logVoucherScan } from '../api/client';
+import { iniciarEscaneoVoucher, leerCodigoSoporte, ScanStage } from '../utils/voucherScan';
 import { pickVoucherPhoto } from '../utils/pickPhoto';
 
 type Props = {
@@ -57,7 +57,7 @@ export default function VoucherPhotoSection({
 
   const [scanning, setScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState('');
-  const [showOcrOption, setShowOcrOption] = useState(false);
+  const [showManualOption, setShowManualOption] = useState(false);
   const [guessedName, setGuessedName] = useState('');
   const [showGuess, setShowGuess] = useState(false);
   const [pendingUri, setPendingUri] = useState<string | null>(null);
@@ -72,10 +72,10 @@ export default function VoucherPhotoSection({
       setScanMessage(stage.message);
     } else if (stage.kind === 'ai-slow') {
       setScanMessage(stage.message);
-      setShowOcrOption(true);
+      setShowManualOption(true);
     } else if (stage.kind === 'done') {
       setScanning(false);
-      setShowOcrOption(false);
+      setShowManualOption(false);
       setScanMessage(stage.message);
       setGuessedName(stage.nombre);
       setShowGuess(true);
@@ -89,18 +89,22 @@ export default function VoucherPhotoSection({
     setCodigoMsg(onVoucherDetected ? '🎫 Buscando voucher/PNR…' : '');
     setScanning(true);
     setShowGuess(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     setGuessedName('');
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
-      voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
+      voucherCodigoRef.current = leerCodigoSoporte(uri, idOrder, idAirport)
         .then((res) => {
           if (!res.ok) { setCodigoMsg('⚠️ No se leyó el voucher/PNR de la foto. Escríbelo abajo.'); return null; }
           const cod = (res.pnr && res.voucher) ? res.pnr + ' / ' + res.voucher : (res.pnr || res.voucher || res.codigo || null);
           if (cod) {
             // Se llena al instante, sin esperar a "Usar este nombre".
             onVoucherDetected?.(cod);
-            setCodigoMsg('🎫 Voucher/PNR detectado: ' + cod + ' (ya está en el campo Voucher)');
+            setCodigoMsg(
+              res.porOcr
+                ? '🎫 Voucher/PNR leído por el teléfono: ' + cod + '. Revísalo en el campo Voucher, puede tener errores.'
+                : '🎫 Voucher/PNR detectado: ' + cod + ' (ya está en el campo Voucher)'
+            );
           } else {
             setCodigoMsg('⚠️ No se vio voucher/PNR en la foto. Escríbelo abajo.');
           }
@@ -110,37 +114,10 @@ export default function VoucherPhotoSection({
     }
   };
 
-  const usarOcrLocal = async () => {
-    if (!pendingUri) return;
-    if (cancelRef.current) cancelRef.current();
-    setShowOcrOption(false);
-    setScanMessage('📄 Leyendo con OCR local, un momento…');
-    try {
-      const { nombre } = await escanearConOcrLocal(pendingUri);
-      setScanning(false);
-      setGuessedName(nombre);
-      setShowGuess(true);
-      setScanMessage(
-        nombre
-          ? '📄 Texto detectado por OCR local (revísalo, puede tener errores):'
-          : '⚠️ El OCR local no encontró texto claro. Escríbelo aquí:'
-      );
-      logVoucherScan('ocr', !!nombre, idOrder, idAirport);
-    } catch (e) {
-      setScanning(false);
-      setShowGuess(true);
-      setGuessedName('');
-      setScanMessage(
-        '⚠️ El OCR local no está disponible en esta versión de la app (necesita una build compilada, no funciona en Expo Go). Escribe el nombre a mano:'
-      );
-      logVoucherScan('ocr', false, idOrder, idAirport, 'ML Kit no disponible (¿Expo Go?)');
-    }
-  };
-
   const escribirAMano = () => {
     if (cancelRef.current) cancelRef.current();
     setScanning(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     setShowGuess(true);
     setGuessedName('');
     setScanMessage('Escribe el nombre que veas en la foto:');
@@ -179,7 +156,7 @@ export default function VoucherPhotoSection({
     if (cancelRef.current) cancelRef.current();
     setScanning(false);
     setShowGuess(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     setPendingUri(null);
   };
 
@@ -355,13 +332,10 @@ export default function VoucherPhotoSection({
           <Text style={styles.scanMessage}>{scanMessage}</Text>
           {!!codigoMsg && <Text style={[styles.scanMessage, { marginTop: 6 }]}>{codigoMsg}</Text>}
           {scanning && <ActivityIndicator color={p.accentText} style={{ marginTop: 8 }} />}
-          {showOcrOption && (
+          {showManualOption && (
             <View style={styles.fallbackRow}>
               <Pressable onPress={escribirAMano}>
                 <Text style={styles.fallbackLink}>Escribir a mano</Text>
-              </Pressable>
-              <Pressable onPress={usarOcrLocal}>
-                <Text style={styles.fallbackLink}>Leer con OCR local (sin internet)</Text>
               </Pressable>
             </View>
           )}

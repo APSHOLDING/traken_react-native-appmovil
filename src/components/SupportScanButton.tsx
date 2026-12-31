@@ -6,7 +6,7 @@ import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { hexA } from '../theme/themes';
 import { radii } from '../theme/colors';
-import { scanSupportAI } from '../api/client';
+import { leerCodigoSoporte } from '../utils/voucherScan';
 
 type Props = {
   idOrder?: number;
@@ -18,7 +18,7 @@ type Props = {
 
 /**
  * Lee el PNR/voucher de una foto -- version movil de
- * op/modulos/open/leerSoporte.php (solo IA, ver src/api/client.ts). A
+ * op/modulos/open/leerSoporte.php (IA con OCR local de respaldo, ver src/utils/voucherScan.ts). A
  * diferencia de VoucherScanButton (que adivina el NOMBRE), este botón llena
  * el campo "Voucher" y solo avisa (nunca bloquea) si el vuelo que trae la
  * foto no coincide con el de la O.S.
@@ -36,12 +36,13 @@ export default function SupportScanButton({ idOrder, idAirport, onDetected, onPh
     onPhoto?.(uri);
     setScanning(true);
     try {
-      const res = await scanSupportAI(uri, idOrder, idAirport);
+      const res = await leerCodigoSoporte(uri, idOrder, idAirport);
       if (!res.ok || !res.codigo) {
         Alert.alert('No se detectó', res.msg ?? 'No se encontró un PNR/voucher claro en la foto.');
         return;
       }
       onDetected(res.codigo);
+      if (res.porOcr) Alert.alert('Revisa el código', `Lo leyó el teléfono sin IA y puede tener errores: ${res.codigo}`);
       if (res.vuelo_ok === false) {
         Alert.alert(
           'El vuelo no coincide',

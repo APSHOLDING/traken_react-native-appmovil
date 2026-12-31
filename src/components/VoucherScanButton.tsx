@@ -5,8 +5,8 @@ import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 import { radii } from '../theme/colors';
-import { logVoucherScan, scanSupportAI } from '../api/client';
-import { iniciarEscaneoVoucher, escanearConOcrLocal, ScanStage } from '../utils/voucherScan';
+import { logVoucherScan } from '../api/client';
+import { iniciarEscaneoVoucher, leerCodigoSoporte, ScanStage } from '../utils/voucherScan';
 
 type Props = {
   idOrder?: number;
@@ -27,7 +27,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
   const styles = useThemedStyles(makeStyles);
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState('');
-  const [showOcrOption, setShowOcrOption] = useState(false);
+  const [showManualOption, setShowManualOption] = useState(false);
   const [showGuess, setShowGuess] = useState(false);
   const [guess, setGuess] = useState('');
   const [pendingUri, setPendingUri] = useState<string | null>(null);
@@ -40,10 +40,10 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     if (stage.kind === 'ai-loading') setMessage(stage.message);
     else if (stage.kind === 'ai-slow') {
       setMessage(stage.message);
-      setShowOcrOption(true);
+      setShowManualOption(true);
     } else if (stage.kind === 'done') {
       setScanning(false);
-      setShowOcrOption(false);
+      setShowManualOption(false);
       setMessage(stage.message);
       setGuess(stage.nombre);
       setShowGuess(true);
@@ -57,10 +57,10 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     setPendingUri(uri);
     setScanning(true);
     setShowGuess(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     cancelRef.current = iniciarEscaneoVoucher(uri, { idOrder, idAirport, onStage: handleStage });
     if (onVoucherDetected) {
-      voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
+      voucherCodigoRef.current = leerCodigoSoporte(uri, idOrder, idAirport)
         .then((res) => {
           if (!res.ok) return null;
           if (res.pnr && res.voucher) return res.pnr + ' / ' + res.voucher;
@@ -70,31 +70,10 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     }
   };
 
-  const usarOcr = async () => {
-    if (!pendingUri) return;
-    if (cancelRef.current) cancelRef.current();
-    setShowOcrOption(false);
-    setMessage('📄 Leyendo con OCR local, un momento…');
-    try {
-      const { nombre } = await escanearConOcrLocal(pendingUri);
-      setScanning(false);
-      setGuess(nombre);
-      setShowGuess(true);
-      setMessage(nombre ? '📄 Texto detectado por OCR local (revísalo):' : '⚠️ No se encontró texto claro. Escríbelo aquí:');
-      logVoucherScan('ocr', !!nombre, idOrder, idAirport);
-    } catch (e) {
-      setScanning(false);
-      setShowGuess(true);
-      setGuess('');
-      setMessage('⚠️ El OCR local necesita una build compilada (no funciona en Expo Go). Escribe el nombre a mano:');
-      logVoucherScan('ocr', false, idOrder, idAirport, 'ML Kit no disponible');
-    }
-  };
-
   const aMano = () => {
     if (cancelRef.current) cancelRef.current();
     setScanning(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     setShowGuess(true);
     setGuess('');
     setMessage('Escribe el nombre que veas en la foto:');
@@ -117,7 +96,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
     if (cancelRef.current) cancelRef.current();
     setScanning(false);
     setShowGuess(false);
-    setShowOcrOption(false);
+    setShowManualOption(false);
     setPendingUri(null);
   };
 
@@ -126,10 +105,9 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
       <View style={styles.scanBox}>
         <Text style={styles.scanMessage}>{message}</Text>
         {scanning && <ActivityIndicator color={p.accentText} style={{ marginTop: 8 }} />}
-        {showOcrOption && (
+        {showManualOption && (
           <View style={styles.fallbackRow}>
             <Pressable onPress={aMano}><Text style={styles.fallbackLink}>Escribir a mano</Text></Pressable>
-            <Pressable onPress={usarOcr}><Text style={styles.fallbackLink}>Leer con OCR local (sin internet)</Text></Pressable>
           </View>
         )}
         {showGuess && (
