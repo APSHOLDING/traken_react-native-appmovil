@@ -190,6 +190,18 @@ export async function meRequest(): Promise<MeResponse> {
   return data;
 }
 
+/** "Entrar como" (solo la cuenta maestra): usuarios activos a los que se puede entrar. */
+export interface SimUserDTO { id: number; name: string; email: string; role: string }
+export async function listSimUsersRequest(): Promise<{ ok: boolean; users: SimUserDTO[]; error?: string }> {
+  const { data } = await api.get<{ ok: boolean; users: SimUserDTO[]; error?: string }>('/admin/usuarios_simular.php');
+  return data;
+}
+/** Token TEMPORAL (4 h) de otro usuario, para ver la app exactamente como el. Solo la cuenta maestra. */
+export async function impersonateRequest(idUser: number): Promise<LoginResponse> {
+  const { data } = await api.post<LoginResponse>('/auth/impersonar.php', { id_user: idUser });
+  return data;
+}
+
 export async function logoutRequest(): Promise<void> {
   try {
     await api.post('/auth/logout.php');

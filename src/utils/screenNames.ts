@@ -10,6 +10,7 @@ export const SCREEN_NAMES: Record<string, string> = {
   EditPax: 'Editar un pasajero',
   Delay: 'Aviso de retraso',
   Bitacora: 'Bitácora',
+  SimularUsuario: 'Entrar como',
   Resumen: 'Resumen por estación',
   Vuelos: 'Vuelos en tiempo real',
   DetallesList: 'Detalles O.S. (lista)',

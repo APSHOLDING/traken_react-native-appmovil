@@ -386,6 +386,13 @@ export default function HomeScreen({ navigation }: Props) {
             gradient: ['#334155', '#1e293b'] as readonly [string, string],
             onPress: () => navigation.navigate('Bitacora'),
           },
+          {
+            key: 'simular',
+            label: 'Entrar como',
+            icon: 'eye' as IconName,
+            gradient: ['#b91c1c', '#7f1d1d'] as readonly [string, string],
+            onPress: () => navigation.navigate('SimularUsuario'),
+          },
         ]
       : []),
   ], [navigation, openCount, preregPend, isDownloadingManual, handleOpenManual, user?.acceso_sc_incidencias, esAdminMaestro]);
