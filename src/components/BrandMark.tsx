@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
+import Pressable from './Pressable';
 import { useTheme } from '../context/ThemeContext';
 import Ionicons from './Ionicons';
 import { navigationRef } from '../utils/notificationNavigation';
@@ -22,7 +23,7 @@ export default function BrandMark() {
       style={({ pressed }) => [styles.box, { borderColor: p.cardBorder }, pressed && { opacity: 0.6 }]}
     >
       <Image source={require('../../assets/logo-mark.png')} style={styles.img} resizeMode="contain" />
-      <View style={[styles.badge, { backgroundColor: p.accent }]}>
+      <View style={[styles.badge, { backgroundColor: p.accentDark }]}>
         <Ionicons name="home" size={9} color="#ffffff" />
       </View>
     </Pressable>

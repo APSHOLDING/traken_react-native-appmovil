@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
 import * as Updates from 'expo-updates';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dismissNotice, useGuardianNotice } from '../utils/guardian';
@@ -22,7 +23,11 @@ export default function GuardianBanner() {
         </View>
       ) : null}
       {notice ? (
-        <Pressable style={[styles.pill, notice.kind === 'warn' ? styles.pillWarn : styles.pillInfo]} onPress={dismissNotice}>
+        <Pressable
+          // Con botón adentro no se agrupa: si no, el lector de pantalla no llega a "Reiniciar".
+          accessible={notice.action !== 'restart'}
+          accessibilityLiveRegion="polite"
+          style={[styles.pill, notice.kind === 'warn' ? styles.pillWarn : styles.pillInfo]} onPress={dismissNotice}>
           <Text style={styles.text}>{notice.text}</Text>
           {notice.action === 'restart' ? (
             <Pressable style={styles.btn} onPress={() => Updates.reloadAsync().catch(() => dismissNotice())}>

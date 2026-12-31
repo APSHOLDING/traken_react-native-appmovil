@@ -1,6 +1,8 @@
 import React from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -66,11 +68,11 @@ export default function ResumenOsScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Resumen hab. y pax</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Resumen hab. y pax</Text>
             <Text style={styles.topSub}>O.S. {folioDisplay}</Text>
           </View>
           <BrandMark />
@@ -82,9 +84,7 @@ export default function ResumenOsScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error ?? 'No se pudo cargar.'}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content}>
@@ -221,8 +221,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

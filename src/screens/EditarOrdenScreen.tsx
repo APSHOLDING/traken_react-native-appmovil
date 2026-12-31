@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Loading from '../components/Loading';
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import DatePickerSheet from '../components/DatePickerSheet';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -291,10 +291,10 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>#{folioDisplay}</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>#{folioDisplay}</Text>
           <BrandMark />
         </View>
 
@@ -320,7 +320,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
               </View>
 
               <FieldLabel text="Número de Vuelo" />
-              <TextInput
+              <TextInput accessibilityLabel="Número de vuelo"
                 value={flight}
                 onChangeText={setFlight}
                 placeholder="# Vuelo"
@@ -343,7 +343,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
                 <View key={row.key} style={styles.hotelRow}>
                   <View style={styles.hotelRowTop}>
                     <Text style={styles.hotelRowLabel}>Hotel {idx + 1}</Text>
-                    <Pressable onPress={() => removeHotelRow(row)} hitSlop={8}>
+                    <Pressable accessibilityLabel="Borrar" onPress={() => removeHotelRow(row)} hitSlop={8}>
                       <Ionicons name="close-circle" size={18} color={p.dangerText} />
                     </Pressable>
                   </View>
@@ -364,10 +364,10 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
                   )}
                   <Text style={styles.stepLabel}>Cuartos disponibles</Text>
                   <View style={styles.stepper}>
-                    <Pressable style={styles.stepBtn} onPress={() => bumpDispo(row.key, -1)} hitSlop={6}>
+                    <Pressable accessibilityLabel="Disminuir" style={styles.stepBtn} onPress={() => bumpDispo(row.key, -1)} hitSlop={6}>
                       <Ionicons name="remove" size={20} color={p.accentText} />
                     </Pressable>
-                    <TextInput
+                    <TextInput accessibilityLabel="Cuartos disponibles"
                       value={row.dispo}
                       onChangeText={(v) => updateHotelRow(row.key, { dispo: v.replace(/[^0-9]/g, '') })}
                       placeholder="0"
@@ -375,7 +375,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
                       keyboardType="number-pad"
                       style={styles.stepInput}
                     />
-                    <Pressable style={styles.stepBtn} onPress={() => bumpDispo(row.key, 1)} hitSlop={6}>
+                    <Pressable accessibilityLabel="Aumentar" style={styles.stepBtn} onPress={() => bumpDispo(row.key, 1)} hitSlop={6}>
                       <Ionicons name="add" size={20} color={p.accentText} />
                     </Pressable>
                     <Pressable style={styles.stepQuick} onPress={() => bumpDispo(row.key, 5)}>
@@ -404,13 +404,13 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
               </Pressable>
 
               <FieldLabel text="Fecha Entrada" />
-              <Pressable style={styles.pickerField} onPress={() => setActivePicker('dateIn')}>
+              <Pressable accessibilityLabel={`Fecha de entrada: ${formatDateDisplay(dateIn)}`} style={styles.pickerField} onPress={() => setActivePicker('dateIn')}>
                 <Ionicons name="calendar-outline" size={16} color={p.accentText} />
                 <Text style={styles.pickerFieldText}>{formatDateDisplay(dateIn)}</Text>
               </Pressable>
 
               <FieldLabel text="Fecha Salida" />
-              <Pressable style={styles.pickerField} onPress={() => setActivePicker('dateOut')}>
+              <Pressable accessibilityLabel={`Fecha de salida: ${formatDateDisplay(dateOut)}`} style={styles.pickerField} onPress={() => setActivePicker('dateOut')}>
                 <Ionicons name="calendar-outline" size={16} color={p.accentText} />
                 <Text style={styles.pickerFieldText}>{formatDateDisplay(dateOut)}</Text>
               </Pressable>
@@ -425,7 +425,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
               {salidaAntes ? <Text style={styles.warnLine}>⚠ La fecha de salida es antes de la de entrada. Revísala.</Text> : null}
 
               <FieldLabel text="Hora Pick Up" />
-              <Pressable style={styles.pickerField} onPress={() => setActivePicker('hour')}>
+              <Pressable accessibilityLabel={`Hora: ${hour}`} style={styles.pickerField} onPress={() => setActivePicker('hour')}>
                 <Ionicons name="time-outline" size={16} color={p.accentText} />
                 <Text style={styles.pickerFieldText}>{hour} hrs.</Text>
               </Pressable>
@@ -441,17 +441,13 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
               ) : (
                 <Text style={styles.footerMuted}>Sin cambios todavía. Toca lo que quieras corregir.</Text>
               )}
-              <Pressable
-                style={[styles.submitBtn, (!canSubmit || offline) && styles.submitBtnDisabled]}
+              <Button
+                title={dirty ? `GUARDAR ${changes.length} CAMBIO${changes.length === 1 ? '' : 'S'}` : 'GUARDAR'}
                 onPress={handleSubmit}
                 disabled={!canSubmit || offline}
-              >
-                {isSaving ? (
-                  <ActivityIndicator color={p.onAccent} />
-                ) : (
-                  <Text style={styles.submitText}>{dirty ? `GUARDAR ${changes.length} CAMBIO${changes.length === 1 ? '' : 'S'}` : 'GUARDAR'}</Text>
-                )}
-              </Pressable>
+                loading={isSaving}
+                style={{ marginTop: 6 }}
+              />
             </View>
           </KeyboardAvoidingView>
         )}
@@ -467,24 +463,13 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
         />
       )}
       {Platform.OS === 'ios' && (
-        <Modal visible={!!activePicker} transparent animationType="slide" onRequestClose={() => setActivePicker(null)}>
-          <View style={styles.iosPickerOverlay}>
-            <View style={styles.iosPickerSheet}>
-              <Pressable style={styles.iosPickerDone} onPress={() => setActivePicker(null)}>
-                <Text style={styles.iosPickerDoneText}>Listo</Text>
-              </Pressable>
-              {activePicker && (
-                <DateTimePicker
-                  value={activePicker === 'hour' ? parseHHmm(hour) : parseISODate(activePicker === 'dateIn' ? dateIn : dateOut)}
-                  mode={activePicker === 'hour' ? 'time' : 'date'}
-                  is24Hour
-                  display="spinner"
-                  onChange={handlePickerChange}
-                />
-              )}
-            </View>
-          </View>
-        </Modal>
+        <DatePickerSheet
+          visible={!!activePicker}
+          mode={activePicker === 'hour' ? 'time' : 'date'}
+          value={activePicker === 'hour' ? parseHHmm(hour) : parseISODate(activePicker === 'dateIn' ? dateIn : dateOut)}
+          onChange={handlePickerChange}
+          onClose={() => setActivePicker(null)}
+        />
       )}
     </LinearGradient>
   );
@@ -512,7 +497,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   summary: { backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: radii.card, padding: 14, marginBottom: 4 },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   summaryMain: { color: p.text, fontSize: 15, fontWeight: '800', flex: 1 },
-  summaryPill: { backgroundColor: p.accent, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2 },
+  summaryPill: { backgroundColor: p.accentDark, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 2 },
   summaryPillText: { color: p.onAccent, fontSize: 11.5, fontWeight: '800' },
   summaryNote: { color: p.textMuted, fontSize: 11.5, lineHeight: 16, marginTop: 8 },
   stepLabel: { color: p.textMuted, fontSize: 11, fontWeight: '700', marginTop: 10, marginBottom: 6 },
@@ -587,18 +572,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   hotelRowLabel: { color: p.textMuted, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   addHotelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, marginBottom: 6 },
   addHotelText: { color: p.accentText, fontWeight: '700', fontSize: 12.5 },
-  submitBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 54,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitText: { color: p.onAccent, fontWeight: '900', fontSize: 15, letterSpacing: 0.5 },
-  iosPickerOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: p.overlay },
-  iosPickerSheet: { backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingBottom: 20 },
-  iosPickerDone: { alignItems: 'flex-end', paddingHorizontal: 18, paddingVertical: 12 },
-  iosPickerDoneText: { color: p.accentText, fontWeight: '800', fontSize: 15 },
 });

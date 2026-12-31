@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from './Pressable';
 import Ionicons from '../components/Ionicons';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -75,9 +76,9 @@ export default function PaxSearchBox({ estado, onPick, compact }: Props) {
 
   return (
     <View style={[styles.box, p.shadowCard, compact && { padding: 8, marginBottom: 8 }]}>
-      {compact ? null : <Text style={styles.title}>🔎 Buscar pasajero por nombre</Text>}
+      {compact ? null : <Text accessibilityRole="header" style={styles.title}>🔎 Buscar pasajero por nombre</Text>}
       <View style={styles.row}>
-        <TextInput
+        <TextInput accessibilityLabel="Buscar pasajero por nombre, mínimo 3 letras"
           value={query}
           onChangeText={setQuery}
           placeholder={compact ? '🔎 Buscar pasajero por nombre (mín. 3 letras)' : 'Nombre o apellido del pasajero…'}
@@ -87,7 +88,7 @@ export default function PaxSearchBox({ estado, onPick, compact }: Props) {
           autoCorrect={false}
         />
         {query ? (
-          <Pressable style={styles.clearBtn} onPress={() => setQuery('')} hitSlop={8}>
+          <Pressable accessibilityLabel="Cerrar" style={styles.clearBtn} onPress={() => setQuery('')} hitSlop={8}>
             <Ionicons name="close" size={16} color={p.textMuted} />
           </Pressable>
         ) : null}
@@ -191,7 +192,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   itemName: { color: p.text, fontWeight: '800', fontSize: 13 },
   itemLine: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginTop: 5 },
-  osChip: { backgroundColor: p.accent, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 2 },
+  osChip: { backgroundColor: p.accentDark, borderRadius: 20, paddingHorizontal: 9, paddingVertical: 2 },
   osChipText: { color: p.onAccent, fontWeight: '800', fontSize: 10.5 },
   statusChip: { borderRadius: 20, paddingHorizontal: 8, paddingVertical: 2 },
   statusChipText: { fontSize: 10, fontWeight: '800' },

@@ -1,17 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import BottomSheet from '../components/BottomSheet';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -246,11 +247,11 @@ export default function SlaFormScreen({ route, navigation }: Props) {
       <StatusBar style={th.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={th.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>SLA de Operaciones</Text>
           </View>
           <BrandMark />
@@ -262,9 +263,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={th.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : state?.grupo === 'noaplica' ? (
           <View style={styles.errorBox}>
@@ -318,10 +317,10 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 ) : null}
               </View>
 
-              <Text style={styles.sectionTitle}>Modalidad</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Modalidad</Text>
               <View style={styles.chipRow}>
                 {MODALIDADES.map((m) => (
-                  <Pressable
+                  <Pressable accessibilityState={{ selected: state?.config?.modalidad === m.key }}
                     key={m.key}
                     style={[styles.chip, state?.config?.modalidad === m.key && styles.chipActive]}
                     onPress={() => handleModalidadPress(m.key)}
@@ -338,7 +337,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 (de la O.S.)
               </Text>
 
-              <Text style={styles.sectionTitle}>Tiempos registrados</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Tiempos registrados</Text>
               {state?.pasos?.map((p: SlaPasoItem) => (
                 <View key={p.paso} style={[styles.pasoCard, th.shadowCard, p.tipo === 'sla' && styles.pasoCardSla]}>
                   <View style={styles.pasoTop}>
@@ -381,7 +380,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 </View>
               ))}
 
-              <Text style={styles.sectionTitle}>Comentarios</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Comentarios</Text>
               <View style={[styles.card, th.shadowCard]}>
                 {(state?.comentarios ?? []).length === 0 ? (
                   <Text style={styles.emptyText}>Sin comentarios todavía.</Text>
@@ -396,7 +395,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
               </View>
               {!state?.cerrada && (
                 <View style={styles.addComentarioRow}>
-                  <TextInput
+                  <TextInput accessibilityLabel="Agregar comentario"
                     value={comentarioText}
                     onChangeText={setComentarioText}
                     placeholder="Agregar comentario..."
@@ -404,13 +403,13 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                     style={styles.addComentarioInput}
                     multiline
                   />
-                  <Pressable style={styles.addComentarioBtn} onPress={handleAddComentario} disabled={isSaving}>
+                  <Pressable accessibilityLabel="Enviar comentario" hitSlop={8} style={styles.addComentarioBtn} onPress={handleAddComentario} disabled={isSaving}>
                     <Ionicons name="send" size={16} color={th.onAccent} />
                   </Pressable>
                 </View>
               )}
 
-              <Text style={styles.sectionTitle}>Bitácora</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Bitácora</Text>
               <View style={[styles.card, th.shadowCard]}>
                 {(state?.bitacora ?? []).length === 0 ? (
                   <Text style={styles.emptyText}>Sin eventos.</Text>
@@ -435,19 +434,18 @@ export default function SlaFormScreen({ route, navigation }: Props) {
         )}
 
         {/* Modal: hora manual */}
-        <Modal visible={manualPaso !== null} transparent animationType="fade" onRequestClose={() => setManualPaso(null)}>
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, th.shadowCard]}>
-              <Text style={styles.modalTitle}>Hora manual</Text>
-              <Text style={styles.modalSub}>
-                {manualPaso !== null ? state?.pasos?.find((p) => p.paso === manualPaso)?.nombre : ''}
-              </Text>
-
-              <Pressable style={styles.pickerField} onPress={() => setActivePicker('date')}>
+        <BottomSheet
+          visible={manualPaso !== null}
+          onClose={() => setManualPaso(null)}
+          title="Hora manual"
+          subtitle={manualPaso !== null ? state?.pasos?.find((p) => p.paso === manualPaso)?.nombre : undefined}
+          cerrarAlTocarFuera={false}
+        >
+              <Pressable accessibilityLabel={`Fecha: ${manualDate}`} style={styles.pickerField} onPress={() => setActivePicker('date')}>
                 <Ionicons name="calendar-outline" size={16} color={th.accentText} />
                 <Text style={styles.pickerFieldText}>{manualDate}</Text>
               </Pressable>
-              <Pressable style={styles.pickerField} onPress={() => setActivePicker('hour')}>
+              <Pressable accessibilityLabel={`Hora: ${manualHour}`} style={styles.pickerField} onPress={() => setActivePicker('hour')}>
                 <Ionicons name="time-outline" size={16} color={th.accentText} />
                 <Text style={styles.pickerFieldText}>{manualHour} hrs.</Text>
               </Pressable>
@@ -471,7 +469,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 />
               )}
 
-              <TextInput
+              <TextInput accessibilityLabel="Motivo de la corrección (obligatorio)"
                 value={manualNota}
                 onChangeText={setManualNota}
                 placeholder="Motivo de la corrección (obligatorio)..."
@@ -479,28 +477,18 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 style={styles.modalInput}
                 multiline
               />
-
-              <View style={styles.modalActions}>
-                <Pressable style={styles.modalCancelBtn} onPress={() => setManualPaso(null)}>
-                  <Text style={styles.modalCancelText}>Cancelar</Text>
-                </Pressable>
-                <Pressable style={styles.modalConfirmBtn} onPress={confirmManual} disabled={isSaving}>
-                  {isSaving ? <ActivityIndicator color={th.onAccent} /> : <Text style={styles.modalConfirmText}>Guardar</Text>}
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          <Button title="Guardar" onPress={confirmManual} loading={isSaving} />
+        </BottomSheet>
 
         {/* Modal: motivo de cambio de modalidad */}
-        <Modal visible={!!modalidadNotaFor} transparent animationType="fade" onRequestClose={() => setModalidadNotaFor(null)}>
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, th.shadowCard]}>
-              <Text style={styles.modalTitle}>Cambiar modalidad</Text>
-              <Text style={styles.modalSub}>
-                {state?.config?.modalidad} → {modalidadNotaFor}
-              </Text>
-              <TextInput
+        <BottomSheet
+          visible={!!modalidadNotaFor}
+          onClose={() => setModalidadNotaFor(null)}
+          title="Cambiar modalidad"
+          subtitle={`${state?.config?.modalidad} → ${modalidadNotaFor}`}
+          cerrarAlTocarFuera={false}
+        >
+              <TextInput accessibilityLabel="Motivo del cambio (obligatorio)"
                 value={modalidadNota}
                 onChangeText={setModalidadNota}
                 placeholder="Motivo del cambio (obligatorio)..."
@@ -508,17 +496,8 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                 style={styles.modalInput}
                 multiline
               />
-              <View style={styles.modalActions}>
-                <Pressable style={styles.modalCancelBtn} onPress={() => setModalidadNotaFor(null)}>
-                  <Text style={styles.modalCancelText}>Cancelar</Text>
-                </Pressable>
-                <Pressable style={styles.modalConfirmBtn} onPress={confirmModalidad} disabled={isSaving}>
-                  {isSaving ? <ActivityIndicator color={th.onAccent} /> : <Text style={styles.modalConfirmText}>Guardar</Text>}
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
+          <Button title="Guardar" onPress={confirmModalidad} loading={isSaving} />
+        </BottomSheet>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -540,8 +519,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   pruebaBanner: {
     backgroundColor: p.warnSoft,
     borderWidth: 1,
@@ -579,7 +556,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 13,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   configInfo: { color: p.textMuted, fontSize: 11, marginBottom: 16 },
@@ -602,7 +579,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   pasoPendienteText: { color: p.textMuted, fontSize: 11.5, marginTop: 8, fontStyle: 'italic' },
   pasoActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
   pasoBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, paddingVertical: 7, paddingHorizontal: 12 },
-  pasoBtnAhora: { backgroundColor: p.accent },
+  pasoBtnAhora: { backgroundColor: p.accentDark },
   pasoBtnAhoraText: { color: p.onAccent, fontWeight: '800', fontSize: 12 },
   pasoBtnManual: { backgroundColor: p.cardStrong, borderWidth: 1, borderColor: p.cardBorder },
   pasoBtnManualText: { color: p.text, fontWeight: '700', fontSize: 12 },
@@ -636,7 +613,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -644,18 +621,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   bitacoraNota: { color: p.textMuted, fontSize: 11, marginTop: 2 },
   bitacoraPor: { color: p.accentText, fontSize: 10.5, marginTop: 2 },
   bitacoraFecha: { color: p.textMuted, fontSize: 10.5, marginTop: 4 },
-  modalOverlay: { flex: 1, backgroundColor: p.overlay, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  modalCard: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: p.modalBg,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    padding: 18,
-  },
-  modalTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
-  modalSub: { color: p.textMuted, fontSize: 12, marginTop: 3, marginBottom: 14 },
   pickerField: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -678,16 +643,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     marginTop: 4,
     marginBottom: 14,
   },
-  modalActions: { flexDirection: 'row', gap: 10, justifyContent: 'flex-end' },
-  modalCancelBtn: { paddingVertical: 10, paddingHorizontal: 16 },
-  modalCancelText: { color: p.textMuted, fontWeight: '700', fontSize: 13 },
-  modalConfirmBtn: {
-    backgroundColor: p.accent,
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    minWidth: 90,
-    alignItems: 'center',
-  },
-  modalConfirmText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
 });

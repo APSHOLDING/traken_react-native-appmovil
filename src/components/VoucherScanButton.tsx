@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from './Pressable';
+import Alert from '../utils/alert';
 import { pickVoucherPhoto } from '../utils/pickPhoto';
 import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -112,7 +114,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
         )}
         {showGuess && (
           <>
-            <TextInput
+            <TextInput accessibilityLabel="Nombre detectado (edítalo si hace falta)"
               value={guess}
               onChangeText={setGuess}
               placeholder="Nombre detectado (edítalo si hace falta)"
@@ -150,7 +152,7 @@ export default function VoucherScanButton({ idOrder, idAirport, onNameDetected, 
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginBottom: 4 },
-  btn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.accent, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
+  btn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.accentDark, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12 },
   btnGhost: { backgroundColor: p.cardStrong },
   btnText: { color: p.onAccent, fontWeight: '700', fontSize: 11.5 },
   btnGhostText: { color: p.text, fontWeight: '700', fontSize: 11.5 },

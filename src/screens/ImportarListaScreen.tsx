@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Loading from '../components/Loading';
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -324,11 +324,11 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Importar lista</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Importar lista</Text>
             <Text style={styles.topSub}>#{folioDisplay}</Text>
           </View>
           <BrandMark />
@@ -347,7 +347,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
                 quedó. Hasta tocar "Cargar" no se guarda nada.
               </Text>
 
-              <TextInput
+              <TextInput accessibilityLabel="Celdas de Excel pegadas"
                 value={text}
                 onChangeText={onChangeText}
                 placeholder={'Pega aquí las celdas de Excel\no elige tu archivo abajo'}
@@ -432,7 +432,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
                           </View>
                           <View style={styles.occRow}>
                             {['SGL', 'DBL', 'TPL', 'CDPL'].map((op) => (
-                              <Pressable
+                              <Pressable accessibilityState={{ selected: g.oc === op }}
                                 key={op}
                                 style={[styles.occChip, g.oc === op && styles.occChipActive]}
                                 onPress={() => updateGroup(g.key, { oc: op, octxt: op, ocAuto: false })}
@@ -458,15 +458,13 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
                     </View>
                   ))}
 
-                  <Pressable style={[styles.loadBtn, !canLoad && styles.loadBtnDisabled]} onPress={handleLoad} disabled={!canLoad}>
-                    {isSaving ? (
-                      <ActivityIndicator color={p.onAccent} />
-                    ) : (
-                      <Text style={styles.loadBtnText}>
-                        {groups.some((g) => g.done) ? `Continuar con las ${active.length} que faltan` : `Cargar ${active.length} habitación(es)`}
-                      </Text>
-                    )}
-                  </Pressable>
+                  <Button
+                    title={groups.some((g) => g.done) ? `Continuar con las ${active.length} que faltan` : `Cargar ${active.length} habitación(es)`}
+                    onPress={handleLoad}
+                    disabled={!canLoad}
+                    loading={isSaving}
+                    style={{ marginTop: 6 }}
+                  />
                   {progress ? <Text style={styles.progressText}>{progress}</Text> : null}
                 </View>
               )}
@@ -511,7 +509,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: 8,
     paddingVertical: 9,
     paddingHorizontal: 13,
@@ -547,21 +545,11 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 12,
   },
-  occChipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  occChipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   occChipText: { color: p.text, fontSize: 11.5, fontWeight: '700' },
   occChipTextActive: { color: p.onAccent },
   autoNote: { color: p.textMuted, fontSize: 10.5, fontStyle: 'italic' },
   errorLine: { color: p.dangerText, fontSize: 11.5, marginTop: 7, lineHeight: 16 },
   warnLine: { color: p.warnText, fontSize: 11.5, marginTop: 5, lineHeight: 16 },
-  loadBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  loadBtnDisabled: { opacity: 0.5 },
-  loadBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 14 },
   progressText: { color: p.textMuted, fontSize: 12, marginTop: 10, lineHeight: 17 },
 });

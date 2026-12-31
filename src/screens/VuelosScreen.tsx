@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import BottomSheet from '../components/BottomSheet';
 import { WebView } from 'react-native-webview';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -90,14 +93,14 @@ export default function VuelosScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Vuelos en Tiempo Real</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Vuelos en Tiempo Real</Text>
             <Text style={styles.topSub}>Fuente: OpenSky Network</Text>
           </View>
-          <Pressable style={styles.backBtn} onPress={() => load(true)} hitSlop={10} disabled={isRefreshing}>
+          <Pressable accessibilityLabel="Actualizar" style={styles.backBtn} onPress={() => load(true)} hitSlop={10} disabled={isRefreshing}>
             {isRefreshing ? (
               <ActivityIndicator size="small" color={p.text} />
             ) : (
@@ -121,9 +124,7 @@ export default function VuelosScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={() => load()}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={() => load()} />
           </View>
         ) : airports.length === 0 ? (
           <View style={styles.emptyWrap}>
@@ -135,7 +136,7 @@ export default function VuelosScreen({ navigation }: Props) {
             {airports.length > 1 && (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabsRow}>
                 {airports.map((a, i) => (
-                  <Pressable
+                  <Pressable accessibilityState={{ selected: i === active }}
                     key={a.iata}
                     style={[styles.tab, i === active && styles.tabActive]}
                     onPress={() => setActive(i)}
@@ -147,14 +148,14 @@ export default function VuelosScreen({ navigation }: Props) {
             )}
 
             <View style={styles.viewToggleRow}>
-              <Pressable
+              <Pressable accessibilityState={{ selected: viewMode === 'lista' }}
                 style={[styles.viewToggleBtn, viewMode === 'lista' && styles.viewToggleBtnActive]}
                 onPress={() => setViewMode('lista')}
               >
                 <Ionicons name="list" size={14} color={viewMode === 'lista' ? '#fff' : p.textMuted} />
                 <Text style={[styles.viewToggleText, viewMode === 'lista' && styles.viewToggleTextActive]}>Lista</Text>
               </Pressable>
-              <Pressable
+              <Pressable accessibilityState={{ selected: viewMode === 'mapa' }}
                 style={[styles.viewToggleBtn, viewMode === 'mapa' && styles.viewToggleBtnActive]}
                 onPress={() => setViewMode('mapa')}
               >
@@ -243,17 +244,9 @@ export default function VuelosScreen({ navigation }: Props) {
         )}
       </SafeAreaView>
 
-      <Modal visible={!!detail} transparent animationType="fade" onRequestClose={() => setDetail(null)}>
-        <Pressable style={styles.modalOverlay} onPress={() => setDetail(null)}>
-          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
-            {detail && (
-              <>
-                <View style={styles.modalHead}>
-                  <Text style={styles.modalAirline}>{detail.airline || 'Aeronave sin identificar'}</Text>
-                  <Pressable onPress={() => setDetail(null)} hitSlop={10}>
-                    <Ionicons name="close-circle" size={22} color="#94a3b8" />
-                  </Pressable>
-                </View>
+      <BottomSheet visible={!!detail} onClose={() => setDetail(null)} title={detail?.airline || 'Aeronave sin identificar'}>
+        {detail && (
+          <>
                 <Text style={styles.modalCall}>
                   Indicativo: {detail.callsign || '---'}
                   {detail.icao24 ? ` · Transpondedor ${detail.icao24}` : ''}
@@ -275,11 +268,9 @@ export default function VuelosScreen({ navigation }: Props) {
                   />
                   <DetailItem label="País de matrícula" value={detail.origen ?? '—'} />
                 </View>
-              </>
-            )}
-          </Pressable>
-        </Pressable>
-      </Modal>
+          </>
+        )}
+      </BottomSheet>
     </LinearGradient>
   );
 }
@@ -323,8 +314,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   offlineBannerText: { color: p.warnText, fontSize: 11.5, flexShrink: 1, lineHeight: 16 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
   tabsRow: { paddingHorizontal: 16, gap: 8, paddingBottom: 10 },
@@ -336,7 +325,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 14,
   },
-  tabActive: { backgroundColor: p.accent, borderColor: p.accent },
+  tabActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   tabText: { color: p.text, fontSize: 12, fontWeight: '800' },
   tabTextActive: { color: p.onAccent },
   viewToggleRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 10 },
@@ -399,13 +388,9 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   faseBadge: { borderRadius: 20, paddingHorizontal: 9, paddingVertical: 4 },
   faseBadgeText: { fontSize: 9.5, fontWeight: '800', textTransform: 'uppercase' },
   footNote: { color: p.textMuted, fontSize: 10.5, textAlign: 'center', marginTop: 8, lineHeight: 15 },
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.65)', alignItems: 'center', justifyContent: 'center', padding: 20 },
-  modalCard: { backgroundColor: '#fff', borderRadius: 18, width: '100%', maxWidth: 400, padding: 20 },
-  modalHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
-  modalAirline: { fontSize: 16, fontWeight: '900', color: '#0f172a', flexShrink: 1 },
-  modalCall: { fontSize: 12, color: '#64748b', fontWeight: '700', marginBottom: 14 },
+  modalCall: { fontSize: 12, color: p.textMuted, fontWeight: '700', marginBottom: 14 },
   modalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  detailItem: { backgroundColor: '#f8fafc', borderRadius: 10, padding: 10, minWidth: '46%', flexGrow: 1 },
-  detailLabel: { fontSize: 9.5, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: '700', marginBottom: 2 },
-  detailValue: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
+  detailItem: { backgroundColor: p.cardStrong, borderRadius: 10, padding: 10, minWidth: '46%', flexGrow: 1 },
+  detailLabel: { fontSize: 9.5, color: p.textFaint, textTransform: 'uppercase', letterSpacing: 0.5, fontWeight: '700', marginBottom: 2 },
+  detailValue: { fontSize: 14, fontWeight: '800', color: p.text },
 });

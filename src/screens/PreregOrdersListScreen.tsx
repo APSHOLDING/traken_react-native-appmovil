@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -70,14 +72,14 @@ export default function PreregOrdersListScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Pre-registro de Pax</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Pre-registro de Pax</Text>
             <Text style={styles.topSub}>{orders.length} O.S. con actividad</Text>
           </View>
-          <Pressable style={styles.backBtn} onPress={() => navigation.navigate('PreregScan')} hitSlop={10}>
+          <Pressable accessibilityLabel="Escanear QR" style={styles.backBtn} onPress={() => navigation.navigate('PreregScan')} hitSlop={10}>
             <Ionicons name="scan-outline" size={20} color={p.text} />
           </Pressable>
         </View>
@@ -110,7 +112,7 @@ export default function PreregOrdersListScreen({ navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar por folio, estación o vuelo"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar por folio, estación o vuelo..."
@@ -127,9 +129,7 @@ export default function PreregOrdersListScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <FlatList
@@ -222,7 +222,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,
@@ -244,8 +244,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   searchInput: { flex: 1, color: p.text, fontSize: 14 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   listContent: { paddingHorizontal: 16, paddingBottom: 30 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },

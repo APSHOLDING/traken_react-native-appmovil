@@ -1,7 +1,9 @@
 import React from 'react';
-import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
+import BottomSheet from './BottomSheet';
+import Alert from '../utils/alert';
 import type { File } from 'expo-file-system';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from './Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
@@ -19,7 +21,6 @@ const ICONO: Record<TipoArchivo, { name: React.ComponentProps<typeof Ionicons>['
 export default function ArchivoListoSheet({ archivo, onClose }: { archivo: ArchivoListo | null; onClose: () => void }) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
-  const insets = useSafeAreaInsets();
   const ic = ICONO[archivo?.tipo ?? 'pdf'];
 
   const run = (fn: (f: File, t: TipoArchivo, titulo: string) => Promise<boolean>) => async () => {
@@ -32,27 +33,9 @@ export default function ArchivoListoSheet({ archivo, onClose }: { archivo: Archi
   };
 
   return (
-    <Modal visible={!!archivo} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} onPress={() => {}}>
-          <View style={styles.grab} />
-          <View style={styles.head}>
-            <View style={[styles.fileIcon, { backgroundColor: ic.color + '1f' }]}>
-              <Ionicons name={ic.name} size={26} color={ic.color} />
-              <View style={[styles.fileBadge, { backgroundColor: ic.color }]}>
-                <Ionicons name="checkmark" size={11} color="#fff" />
-              </View>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>{archivo?.titulo ?? ''} listo</Text>
-              {archivo?.subtitulo ? <Text style={styles.sub} numberOfLines={1}>{archivo.subtitulo}</Text> : null}
-            </View>
-            <Pressable onPress={onClose} hitSlop={12} style={styles.close}>
-              <Ionicons name="close" size={20} color={p.textMuted} />
-            </Pressable>
-          </View>
+    <BottomSheet visible={!!archivo} onClose={onClose} title={`${archivo?.titulo ?? ''} listo`} subtitle={archivo?.subtitulo}>
           <View style={styles.fileRow}>
-            <Ionicons name="attach-outline" size={14} color={p.textMuted} />
+            <Ionicons name={ic.name} size={18} color={ic.color} />
             <Text style={styles.fileName} numberOfLines={1}>{archivo?.fileName}</Text>
           </View>
 
@@ -72,26 +55,12 @@ export default function ArchivoListoSheet({ archivo, onClose }: { archivo: Archi
             </View>
             <Ionicons name="chevron-forward" size={18} color={p.textMuted} />
           </Pressable>
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const makeStyles = (p: ThemeTokens) =>
   StyleSheet.create({
-    overlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },
-    sheet: { backgroundColor: p.modalBg, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 10, gap: 10 },
-    grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: p.divider, marginBottom: 6 },
-    head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    fileIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    fileBadge: {
-      position: 'absolute', right: -3, bottom: -3, width: 18, height: 18, borderRadius: 9,
-      borderWidth: 2, borderColor: p.modalBg, alignItems: 'center', justifyContent: 'center',
-    },
-    title: { color: p.text, fontSize: 17, fontWeight: '800' },
-    sub: { color: p.textMuted, fontSize: 12.5, marginTop: 2 },
-    close: { width: 34, height: 34, borderRadius: 17, backgroundColor: p.cardStrong, alignItems: 'center', justifyContent: 'center' },
     fileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: p.inputBg, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, marginBottom: 4 },
     fileName: { color: p.textMuted, fontSize: 12, flex: 1 },
     optPrimary: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16 },

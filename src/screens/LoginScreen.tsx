@@ -1,19 +1,19 @@
 import React, { useRef, useState } from 'react';
 import {
-  Alert,
   Animated,
   Image,
   KeyboardAvoidingView,
   Linking,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
@@ -233,7 +233,7 @@ export default function LoginScreen() {
 
               <View style={[styles.inputWrap, focusedField === 'user' && styles.inputWrapFocused]}>
                 <Ionicons name="person-outline" size={18} color={focusedField === 'user' ? L.accent : L.muted} />
-                <TextInput
+                <TextInput accessibilityLabel="Usuario o correo"
                   value={username}
                   onChangeText={(t) => {
                     setUsername(t);
@@ -254,7 +254,7 @@ export default function LoginScreen() {
 
               <View style={[styles.inputWrap, focusedField === 'pass' && styles.inputWrapFocused]}>
                 <Ionicons name="lock-closed-outline" size={18} color={focusedField === 'pass' ? L.accent : L.muted} />
-                <TextInput
+                <TextInput accessibilityLabel="Contraseña"
                   value={password}
                   onChangeText={(t) => {
                     setPassword(t);
@@ -273,7 +273,7 @@ export default function LoginScreen() {
                   returnKeyType="go"
                   onSubmitEditing={handleSubmit}
                 />
-                <Pressable onPress={() => setShowPassword((v) => !v)} hitSlop={10}>
+                <Pressable accessibilityLabel={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'} onPress={() => setShowPassword((v) => !v)} hitSlop={10}>
                   <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={18} color={L.muted} />
                 </Pressable>
               </View>

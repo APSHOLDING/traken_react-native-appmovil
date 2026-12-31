@@ -3,7 +3,9 @@ import PaxSearchBox from '../components/PaxSearchBox';
 import { PruebaBadge, PruebaToggle } from '../components/PruebaBits';
 import { useTrackSearch, track } from '../utils/useTrack';
 import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -82,11 +84,11 @@ export default function SlaListScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>SLA de Operaciones</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>SLA de Operaciones</Text>
             <Text style={styles.topSub}>Solo motivos CXLD / DLY</Text>
           </View>
           <BrandMark />
@@ -94,7 +96,7 @@ export default function SlaListScreen({ navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar folio, estación, aerolínea o vuelo"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar folio, estación, aerolínea o vuelo..."
@@ -107,7 +109,7 @@ export default function SlaListScreen({ navigation }: Props) {
 
         <View style={styles.chipRow}>
           {ESTADO_FILTERS.map((f) => (
-            <Pressable
+            <Pressable accessibilityState={{ selected: estado === f.key }}
               key={f.key || 'todas'}
               style={[styles.chip, estado === f.key && styles.chipActive]}
               onPress={() => setEstado(f.key)}
@@ -119,7 +121,7 @@ export default function SlaListScreen({ navigation }: Props) {
 
         <View style={styles.chipRow}>
           {[15, 30, 45, 90, 180].map((d) => (
-            <Pressable key={d} style={[styles.chip, dias === d && styles.chipActive]} onPress={() => { setDias(d); track('filtro', `SLA: ventana de ${d} días`, { screen: 'SlaList' }); }}>
+            <Pressable accessibilityState={{ selected: dias === d }} key={d} style={[styles.chip, dias === d && styles.chipActive]} onPress={() => { setDias(d); track('filtro', `SLA: ventana de ${d} días`, { screen: 'SlaList' }); }}>
               <Text style={[styles.chipText, dias === d && styles.chipTextActive]}>{d} días</Text>
             </Pressable>
           ))}
@@ -147,9 +149,7 @@ export default function SlaListScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <FlatList
@@ -265,13 +265,11 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 13,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   listContent: { paddingHorizontal: 16, paddingBottom: 30 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },

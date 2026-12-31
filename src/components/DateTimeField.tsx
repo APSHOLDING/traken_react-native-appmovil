@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Platform, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
+import Pressable from './Pressable';
+import DatePickerSheet from './DatePickerSheet';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import Ionicons from './Ionicons';
 import { radii } from '../theme/colors';
@@ -61,7 +63,11 @@ export default function DateTimeField({
   const shown = display(mode, value);
   return (
     <>
-      <Pressable style={[styles.field, style]} onPress={() => setOpen(true)}>
+      <Pressable
+        accessibilityLabel={`${mode === 'date' ? 'Fecha' : 'Hora'}: ${shown || 'sin elegir'}`}
+        style={[styles.field, style]}
+        onPress={() => setOpen(true)}
+      >
         <Ionicons name={mode === 'date' ? 'calendar-outline' : 'time-outline'} size={16} color={p.accentText} />
         <Text style={[styles.text, !shown && { color: p.placeholder, fontWeight: '400' }]} numberOfLines={1}>
           {shown || placeholder || (mode === 'date' ? 'Elegir fecha' : 'Elegir hora')}
@@ -71,16 +77,7 @@ export default function DateTimeField({
         <DateTimePicker value={parseValue(mode, value)} mode={mode} is24Hour display="default" onChange={handle} />
       )}
       {Platform.OS === 'ios' && (
-        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <View style={styles.overlay}>
-            <View style={styles.sheet}>
-              <Pressable style={styles.done} onPress={() => setOpen(false)}>
-                <Text style={styles.doneText}>Listo</Text>
-              </Pressable>
-              <DateTimePicker value={parseValue(mode, value)} mode={mode} is24Hour display="spinner" onChange={handle} />
-            </View>
-          </View>
-        </Modal>
+        <DatePickerSheet visible={open} mode={mode} value={parseValue(mode, value)} onChange={handle} onClose={() => setOpen(false)} />
       )}
     </>
   );
@@ -100,8 +97,4 @@ const makeStyles = (p: ThemeTokens) =>
       height: 46,
     },
     text: { color: p.text, fontSize: 14, fontWeight: '700', flexShrink: 1 },
-    overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: p.overlay },
-    sheet: { backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingBottom: 20 },
-    done: { alignItems: 'flex-end', paddingHorizontal: 18, paddingVertical: 12 },
-    doneText: { color: p.accentText, fontWeight: '800', fontSize: 15 },
   });

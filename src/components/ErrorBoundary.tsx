@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
 import * as Updates from 'expo-updates';
 import { logEvent } from '../utils/activityLog';
 
@@ -55,7 +56,7 @@ export default class ErrorBoundary extends React.Component<{ children: React.Rea
     return (
       <View style={styles.wrap}>
         <Text style={styles.emoji}>🛠️</Text>
-        <Text style={styles.title}>{this.state.fatal ? 'Algo no salió bien' : 'Reparando…'}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{this.state.fatal ? 'Algo no salió bien' : 'Reparando…'}</Text>
         <Text style={styles.text}>
           {this.state.fatal
             ? 'Ya quedó registrado y no perdiste nada de lo guardado. Toca para continuar.'

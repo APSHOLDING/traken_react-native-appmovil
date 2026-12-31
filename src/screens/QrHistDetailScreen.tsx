@@ -1,6 +1,8 @@
 import React from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -49,11 +51,11 @@ export default function QrHistDetailScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>Historial de QR</Text>
           </View>
           <BrandMark />
@@ -65,9 +67,7 @@ export default function QrHistDetailScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -80,7 +80,7 @@ export default function QrHistDetailScreen({ route, navigation }: Props) {
               </View>
             ) : null}
 
-            <Text style={styles.sectionTitle}>Grupos (un QR usado por varias personas)</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Grupos (un QR usado por varias personas)</Text>
             {(data?.groups ?? []).length === 0 ? (
               <Text style={styles.emptyText}>Sin grupos todavía.</Text>
             ) : (
@@ -108,7 +108,7 @@ export default function QrHistDetailScreen({ route, navigation }: Props) {
               </View>
             )}
 
-            <Text style={styles.sectionTitle}>Bitácora</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Bitácora</Text>
             {(data?.events ?? []).length === 0 ? (
               <Text style={styles.emptyText}>Sin eventos.</Text>
             ) : (
@@ -147,8 +147,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

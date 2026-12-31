@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -131,11 +133,11 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Incidencias SC</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Incidencias SC</Text>
             <Text style={styles.topSub}>O.S. registradas con desfase</Text>
           </View>
           <BrandMark />
@@ -152,7 +154,7 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
 
         <View style={styles.chipRow}>
           {STATUS_FILTERS.map((f) => (
-            <Pressable
+            <Pressable accessibilityState={{ selected: status === f.key }}
               key={f.key || 'todas'}
               style={[styles.chip, status === f.key && styles.chipActive]}
               onPress={() => setStatus(f.key)}
@@ -164,14 +166,14 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
 
         <View style={styles.filtersBox}>
           <View style={styles.mesRow}>
-            <Pressable style={styles.mesBtn} onPress={() => setMes(shiftMes(mes || mesActual(), -1))} hitSlop={8}>
+            <Pressable accessibilityLabel="Mes anterior" style={styles.mesBtn} onPress={() => setMes(shiftMes(mes || mesActual(), -1))} hitSlop={8}>
               <Ionicons name="chevron-back" size={18} color={p.text} />
             </Pressable>
             <Pressable style={styles.mesCenter} onPress={() => setMes(mes ? '' : mesActual())}>
               <Ionicons name="calendar-outline" size={14} color={p.accentText} />
               <Text style={styles.mesText}>{mes ? mesLabel(mes) : 'Todos los meses'}</Text>
             </Pressable>
-            <Pressable style={styles.mesBtn} onPress={() => setMes(shiftMes(mes || mesActual(), 1))} hitSlop={8}>
+            <Pressable accessibilityLabel="Mes siguiente" style={styles.mesBtn} onPress={() => setMes(shiftMes(mes || mesActual(), 1))} hitSlop={8}>
               <Ionicons name="chevron-forward" size={18} color={p.text} />
             </Pressable>
           </View>
@@ -205,9 +207,7 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <FlatList
@@ -297,7 +297,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 13,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   filtersBox: { marginHorizontal: 16, marginBottom: 10, gap: 8 },
@@ -316,8 +316,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   clearText: { color: p.accentText, fontSize: 12, fontWeight: '700' },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   listContent: { paddingHorizontal: 16, paddingBottom: 30 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },

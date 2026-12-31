@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from './Pressable';
+import Alert from '../utils/alert';
 import ImageViewer from './ImageViewer';
 import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -341,7 +343,7 @@ export default function VoucherPhotoSection({
           )}
           {showGuess && (
             <>
-              <TextInput
+              <TextInput accessibilityLabel="Nombre detectado (edítalo si hace falta)"
                 value={guessedName}
                 onChangeText={setGuessedName}
                 placeholder="Nombre detectado (edítalo si hace falta)"
@@ -388,7 +390,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,

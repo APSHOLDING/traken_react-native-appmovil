@@ -2,16 +2,15 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import BottomSheet from './BottomSheet';
+import Button from './Button';
 import Ionicons from '../components/Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
@@ -106,23 +105,7 @@ export default function CommentsModal({ visible, onClose, idOrder, idAirport, fo
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <KeyboardAvoidingView
-          behavior="padding"
-          style={styles.kav}
-        >
-          <View style={styles.card}>
-            <View style={styles.head}>
-              <View>
-                <Text style={styles.headTitle}>Comentarios</Text>
-                <Text style={styles.headSub}>OS #{folioDisplay}</Text>
-              </View>
-              <Pressable onPress={onClose} hitSlop={10}>
-                <Ionicons name="close" size={22} color={p.textMuted} />
-              </Pressable>
-            </View>
-
+    <BottomSheet visible={visible} onClose={onClose} title="Comentarios" subtitle={`OS #${folioDisplay}`} scroll={false} cerrarAlTocarFuera={!text.trim()}>
             <ScrollView style={styles.list} contentContainerStyle={styles.listContent}>
               {offlineSince && !isLoading && (
                 <View style={styles.offlineBanner}>
@@ -154,7 +137,7 @@ export default function CommentsModal({ visible, onClose, idOrder, idAirport, fo
             </ScrollView>
 
             <View style={styles.foot}>
-              <TextInput
+              <TextInput accessibilityLabel="Escribe un comentario"
                 value={text}
                 onChangeText={setText}
                 placeholder="Escribe un comentario..."
@@ -163,50 +146,15 @@ export default function CommentsModal({ visible, onClose, idOrder, idAirport, fo
                 multiline
                 maxLength={2000}
               />
-              <View style={styles.acts}>
-                <Pressable style={[styles.btn, styles.btnClose]} onPress={onClose}>
-                  <Text style={styles.btnCloseText}>Cerrar</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.btn, styles.btnAdd, (!text.trim() || isSaving) && styles.btnDisabled]}
-                  onPress={handleAdd}
-                  disabled={!text.trim() || isSaving}
-                >
-                  <Text style={styles.btnAddText}>{isSaving ? 'Guardando...' : 'Agregar'}</Text>
-                </Pressable>
-              </View>
+              <Button title="Agregar" onPress={handleAdd} disabled={!text.trim()} loading={isSaving} style={styles.agregar} />
             </View>
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+    </BottomSheet>
   );
 }
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'center', padding: 16 },
-  kav: { width: '100%' },
-  card: {
-    backgroundColor: p.modalBg,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    borderRadius: 18,
-    maxHeight: '80%',
-    overflow: 'hidden',
-  },
-  head: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 18,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: p.divider,
-  },
-  headTitle: { fontSize: 15.5, fontWeight: '800', color: p.text },
-  headSub: { fontSize: 12, color: p.textMuted, marginTop: 2 },
   list: { flexGrow: 0 },
-  listContent: { padding: 18, gap: 10, minHeight: 100 },
+  listContent: { gap: 10, minHeight: 100, paddingBottom: 10 },
   emptyText: { fontSize: 13, color: p.textMuted, textAlign: 'center', paddingVertical: 12 },
   offlineBanner: {
     flexDirection: 'row',
@@ -225,7 +173,8 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   itemAuthor: { color: p.accentText, fontWeight: '700', fontSize: 11.5, flexShrink: 1 },
   itemDate: { color: p.textMuted, fontSize: 10.5, fontWeight: '700' },
   itemText: { color: p.text, fontSize: 13.5, lineHeight: 19 },
-  foot: { padding: 14, paddingTop: 10, borderTopWidth: 1, borderTopColor: p.divider },
+  agregar: { marginTop: 10 },
+  foot: { paddingTop: 12, borderTopWidth: 1, borderTopColor: p.divider },
   input: {
     borderWidth: 1,
     borderColor: p.inputBorder,
@@ -238,11 +187,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     color: p.text,
     textAlignVertical: 'top',
   },
-  acts: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  btn: { flex: 1, borderRadius: 9, paddingVertical: 11, alignItems: 'center' },
-  btnClose: { backgroundColor: p.cardStrong },
-  btnCloseText: { color: p.text, fontWeight: '700', fontSize: 13.5 },
-  btnAdd: { backgroundColor: p.accent },
-  btnAddText: { color: p.onAccent, fontWeight: '800', fontSize: 13.5 },
-  btnDisabled: { opacity: 0.6 },
 });

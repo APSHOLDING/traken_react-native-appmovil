@@ -1,4 +1,5 @@
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
+import Alert from './alert';
 import * as ImagePicker from 'expo-image-picker';
 import { resizeForUpload } from './imageResize';
 

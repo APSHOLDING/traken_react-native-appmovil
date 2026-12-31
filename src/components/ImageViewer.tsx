@@ -6,13 +6,13 @@ import {
   Image,
   Modal,
   PanResponder,
-  Pressable,
   StatusBar as RNStatusBar,
   StyleSheet,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
+import Pressable from './Pressable';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { logEvent } from '../utils/activityLog';
@@ -119,7 +119,7 @@ export default function ImageViewer({ visible, images, startIndex = 0, onClose }
               {Math.min(index, images.length - 1) + 1} / {images.length}
             </Text>
           </View>
-          <Pressable style={styles.closeBtn} onPress={onClose} hitSlop={12}>
+          <Pressable accessibilityLabel="Cerrar" style={styles.closeBtn} onPress={onClose} hitSlop={12}>
             <Ionicons name="close" size={24} color="#fff" />
           </Pressable>
         </SafeAreaView>
@@ -127,12 +127,12 @@ export default function ImageViewer({ visible, images, startIndex = 0, onClose }
         {!zoomed && images.length > 1 ? (
           <>
             {index > 0 ? (
-              <Pressable style={[styles.arrow, { left: 8 }]} onPress={() => go(index - 1)} hitSlop={10}>
+              <Pressable accessibilityLabel="Anterior" style={[styles.arrow, { left: 8 }]} onPress={() => go(index - 1)} hitSlop={10}>
                 <Ionicons name="chevron-back" size={26} color="#fff" />
               </Pressable>
             ) : null}
             {index < images.length - 1 ? (
-              <Pressable style={[styles.arrow, { right: 8 }]} onPress={() => go(index + 1)} hitSlop={10}>
+              <Pressable accessibilityLabel="Siguiente" style={[styles.arrow, { right: 8 }]} onPress={() => go(index + 1)} hitSlop={10}>
                 <Ionicons name="chevron-forward" size={26} color="#fff" />
               </Pressable>
             ) : null}
@@ -140,7 +140,7 @@ export default function ImageViewer({ visible, images, startIndex = 0, onClose }
         ) : null}
 
         <View style={styles.bottom} pointerEvents="none">
-          {current?.title ? <Text style={styles.title} numberOfLines={1}>{current.title}</Text> : null}
+          {current?.title ? <Text accessibilityRole="header" style={styles.title} numberOfLines={1}>{current.title}</Text> : null}
           {showHint ? (
             <Text style={styles.hint}>
               Pellizca para acercar · Doble toque para zoom{images.length > 1 ? ' · Desliza para ver las demás' : ''}

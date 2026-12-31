@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, Image, StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import Ionicons from '../components/Ionicons';
@@ -133,7 +135,7 @@ export default function BiometricGate({ children }: { children: React.ReactNode 
         ) : (
           <>
             <Ionicons name="finger-print" size={54} color={colors.teal} style={{ marginTop: 28 }} />
-            <Text style={styles.title}>Sesión protegida</Text>
+            <Text accessibilityRole="header" style={styles.title}>Sesión protegida</Text>
             <Text style={styles.sub}>
               {failed ? 'No se pudo verificar. Intenta de nuevo.' : 'Confirma tu identidad para continuar.'}
             </Text>

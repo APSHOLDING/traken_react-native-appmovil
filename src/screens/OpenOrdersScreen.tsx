@@ -3,15 +3,15 @@ import { PruebaBadge, PruebaToggle } from '../components/PruebaBits';
 import { useTrackSearch, track } from '../utils/useTrack';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
-  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
@@ -231,7 +231,7 @@ export default function OpenOrdersScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
         </View>
@@ -242,7 +242,7 @@ export default function OpenOrdersScreen({ navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar folio, aerolínea o vuelo"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar folio, aerolínea o vuelo..."
@@ -550,7 +550,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   folioRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: p.accent },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: p.accentDark },
   folioText: { color: p.text, fontWeight: '800', fontSize: 13.5 },
   iataBadge: {
     backgroundColor: p.isDark ? '#2b3f86' : p.accentSoft,

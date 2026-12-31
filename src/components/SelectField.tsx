@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Keyboard, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import React, { useMemo, useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from './Pressable';
+import BottomSheet from './BottomSheet';
 import Ionicons from '../components/Ionicons';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
@@ -43,19 +44,6 @@ export default function SelectField({
   const styles = useThemedStyles(makeStyles);
   const [visible, setVisible] = useState(false);
   const [query, setQuery] = useState('');
-  const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-
-  // La hoja sube con el teclado y nunca queda tapada ni deja franjas: se calcula el espacio real disponible.
-  const [kb, setKb] = useState(0);
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates?.height ?? 0));
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
 
   const selected = options.find((o) => o.id === selectedId);
   const filtered = useMemo(() => {
@@ -71,29 +59,22 @@ export default function SelectField({
 
   return (
     <>
-      <Pressable style={[styles.field, disabled && styles.fieldDisabled]} onPress={open}>
+      <Pressable
+        accessibilityLabel={`${label}: ${selected ? selected.label : placeholder}`}
+        disabled={disabled}
+        style={[styles.field, disabled && styles.fieldDisabled]}
+        onPress={open}
+      >
         <Text style={[styles.fieldText, !selected && styles.fieldPlaceholder]} numberOfLines={1}>
           {selected ? selected.label : placeholder}
         </Text>
         <Ionicons name="chevron-down" size={16} color={p.textMuted} />
       </Pressable>
 
-      <Modal visible={visible} animationType="slide" transparent statusBarTranslucent navigationBarTranslucent onRequestClose={() => setVisible(false)}>
-        <View style={styles.flex}>
-          <Pressable style={styles.overlay} onPress={() => setVisible(false)}>
-            <Pressable
-              style={[styles.sheet, p.shadowCard, { maxHeight: Math.round((height - kb) * 0.85), marginBottom: kb, paddingBottom: kb > 0 ? 12 : Math.max(insets.bottom, 12) + 8 }]}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <View style={styles.sheetHeader}>
-                <Text style={styles.sheetTitle}>{label}</Text>
-                <Pressable onPress={() => setVisible(false)} hitSlop={10}>
-                  <Ionicons name="close-circle" size={22} color={p.textMuted} />
-                </Pressable>
-              </View>
+      <BottomSheet visible={visible} onClose={() => setVisible(false)} title={label} scroll={false}>
               <View style={styles.searchWrap}>
                 <Ionicons name="search" size={16} color={p.textMuted} />
-                <TextInput
+                <TextInput accessibilityLabel="Buscar"
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Buscar..."
@@ -115,7 +96,7 @@ export default function SelectField({
                 contentContainerStyle={styles.listContent}
                 ListEmptyComponent={<Text style={styles.emptyText}>{emptyText ?? 'Sin resultados.'}</Text>}
                 renderItem={({ item }) => (
-                  <Pressable
+                  <Pressable accessibilityState={{ selected: item.id === selectedId }}
                     style={[styles.row, item.id === selectedId && styles.rowActive]}
                     onPress={() => {
                       onSelect(item.id);
@@ -129,16 +110,12 @@ export default function SelectField({
                   </Pressable>
                 )}
               />
-            </Pressable>
-          </Pressable>
-        </View>
-      </Modal>
+      </BottomSheet>
     </>
   );
 }
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
-  flex: { flex: 1 },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -153,22 +130,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   fieldDisabled: { opacity: 0.5 },
   fieldText: { color: p.text, fontSize: 14, fontWeight: '700', flexShrink: 1, marginRight: 8 },
   fieldPlaceholder: { color: p.placeholder, fontWeight: '500' },
-  overlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: p.modalBg,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingTop: 16,
-    paddingHorizontal: 16,
-    paddingBottom: 24,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  sheetTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',

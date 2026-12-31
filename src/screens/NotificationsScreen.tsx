@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -92,10 +94,10 @@ export default function NotificationsScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>Notificaciones</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>Notificaciones</Text>
           <BrandMark />
         </View>
 
@@ -105,9 +107,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={() => load(1, true)}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={() => load(1, true)} />
           </View>
         ) : (
           <FlatList
@@ -147,7 +147,7 @@ export default function NotificationsScreen({ navigation }: Props) {
                   </View>
                   <View style={styles.cardMain}>
                     <View style={styles.cardTopRow}>
-                      <Text style={styles.cardTitle} numberOfLines={1}>{item.titulo}</Text>
+                      <Text accessibilityRole="header" style={styles.cardTitle} numberOfLines={1}>{item.titulo}</Text>
                       {item.iata ? (
                         <View style={styles.iataBadge}>
                           <Text style={styles.iataText}>{item.iata}</Text>
@@ -162,17 +162,13 @@ export default function NotificationsScreen({ navigation }: Props) {
             }}
             ListFooterComponent={
               hasMore ? (
-                <Pressable
-                  style={styles.moreBtn}
+                <Button
+                  title="Cargar más"
+                  variant="outline"
+                  chico
                   onPress={() => !isLoadingMore && load(page + 1, false)}
-                  disabled={isLoadingMore}
-                >
-                  {isLoadingMore ? (
-                    <ActivityIndicator color={p.accentText} />
-                  ) : (
-                    <Text style={styles.moreBtnText}>Cargar más</Text>
-                  )}
-                </Pressable>
+                  loading={isLoadingMore}
+                />
               ) : null
             }
           />
@@ -196,8 +192,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   topTitle: { color: p.text, fontSize: 15, fontWeight: '800' },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   listContent: { paddingHorizontal: 16, paddingBottom: 40 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8, paddingHorizontal: 30 },
   emptyText: { color: p.text, fontSize: 14, fontWeight: '700', textAlign: 'center' },
@@ -220,6 +214,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   iataText: { color: p.text, fontSize: 9.5, fontWeight: '800' },
   cardBody: { color: p.textMuted, fontSize: 12, marginTop: 3, lineHeight: 16 },
   cardTime: { color: p.textMuted, fontSize: 10, marginTop: 5, fontWeight: '600' },
-  moreBtn: { alignItems: 'center', paddingVertical: 16 },
-  moreBtnText: { color: p.accentText, fontWeight: '800', fontSize: 13 },
 });

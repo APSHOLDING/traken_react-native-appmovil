@@ -1,17 +1,17 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
 import Loading from '../components/Loading';
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import DateTimeField from '../components/DateTimeField';
@@ -410,11 +410,11 @@ export default function AddPaxScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>{room ? 'Agregar a habitación' : 'Agregar Habitación'}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>{room ? 'Agregar a habitación' : 'Agregar Habitación'}</Text>
             <Text style={styles.topSub}>#{folioDisplay}{iata ? ' · ' + iata : ''}</Text>
           </View>
           <BrandMark />
@@ -426,9 +426,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <KeyboardAvoidingView behavior="padding" style={styles.flex}>
@@ -547,7 +545,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
                       const on = idHotel === h.id;
                       const low = h.rooms_dis <= 3;
                       return (
-                        <Pressable key={h.id} style={[styles.tile, on && styles.tileOn]} onPress={() => setIdHotel(h.id)}>
+                        <Pressable accessibilityState={{ selected: on }} key={h.id} style={[styles.tile, on && styles.tileOn]} onPress={() => setIdHotel(h.id)}>
                           <View style={{ flex: 1 }}>
                             <Text style={styles.tileName} numberOfLines={2}>
                               {h.name.trim()}
@@ -579,7 +577,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
                       const on = ocupation === code;
                       const blocked = peopleCount > OC[code].cap;
                       return (
-                        <Pressable
+                        <Pressable accessibilityState={{ selected: on }}
                           key={code}
                           style={[styles.tile, styles.tileHalf, on && styles.tileOn, blocked && styles.tileBlocked]}
                           onPress={() => pickOcupation(code)}
@@ -656,17 +654,13 @@ export default function AddPaxScreen({ route, navigation }: Props) {
                   ✓ Todo listo · {passengers.length} {passengers.length === 1 ? 'pasajero' : 'pasajeros'}
                 </Text>
               )}
-              <Pressable
-                style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
+              <Button
+                title={room ? 'Agregar a la habitación' : 'Guardar habitación'}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
-              >
-                {isSaving ? (
-                  <ActivityIndicator color={p.onAccent} />
-                ) : (
-                  <Text style={styles.submitText}>{room ? 'Agregar a la habitación' : 'Guardar habitación'}</Text>
-                )}
-              </Pressable>
+                loading={isSaving}
+                style={{ marginTop: 6 }}
+              />
             </View>
           </KeyboardAvoidingView>
         )}
@@ -742,14 +736,14 @@ function PassengerCard({
       <View style={styles.paxCardHead}>
         <Text style={styles.paxCardTitle}>Pasajero {index + 1}</Text>
         {canRemove && (
-          <Pressable onPress={onRemove} hitSlop={8}>
+          <Pressable accessibilityLabel="Eliminar" onPress={onRemove} hitSlop={8}>
             <Ionicons name="trash-outline" size={18} color={p.dangerText} />
           </Pressable>
         )}
       </View>
 
       <FieldLabel text="Nombre completo" />
-      <TextInput
+      <TextInput accessibilityLabel="Nombre completo del pasajero"
         value={passenger.name}
         onChangeText={(t) => onChange({ name: t.toUpperCase() })}
         placeholder="NOMBRE COMPLETO DEL PASAJERO"
@@ -769,7 +763,7 @@ function PassengerCard({
       </View>
 
       <FieldLabel text="Voucher (opcional)" />
-      <TextInput
+      <TextInput accessibilityLabel="Número de voucher"
         value={passenger.voucher}
         onChangeText={(t) => onChange({ voucher: t })}
         placeholder="Número de voucher"
@@ -879,7 +873,7 @@ function Chip({ label, active, onPress }: { label: string; active: boolean; onPr
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
   return (
-    <Pressable style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
+    <Pressable accessibilityState={{ selected: active }} style={[styles.chip, active && styles.chipActive]} onPress={onPress}>
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
   );
@@ -892,11 +886,11 @@ function MealCounter({ label, value, onChange }: { label: string; value: number;
     <View style={styles.mealRow}>
       <Text style={styles.mealLabel}>{label}</Text>
       <View style={styles.mealCounter}>
-        <Pressable style={styles.mealBtn} onPress={() => onChange(Math.max(0, value - 1))}>
+        <Pressable accessibilityLabel={`Disminuir ${label}, van ${value}`} hitSlop={8} style={styles.mealBtn} onPress={() => onChange(Math.max(0, value - 1))}>
           <Ionicons name="remove" size={16} color={p.accentText} />
         </Pressable>
         <Text style={styles.mealValue}>{value}</Text>
-        <Pressable style={styles.mealBtn} onPress={() => onChange(Math.min(6, value + 1))}>
+        <Pressable accessibilityLabel={`Aumentar ${label}, van ${value}`} hitSlop={8} style={styles.mealBtn} onPress={() => onChange(Math.min(6, value + 1))}>
           <Ionicons name="add" size={16} color={p.accentText} />
         </Pressable>
       </View>
@@ -942,8 +936,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1015,7 +1007,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   suggestBox: { backgroundColor: p.okSoft, borderWidth: 1, borderColor: p.okBorder, borderRadius: radii.card, padding: 14, marginBottom: 14, gap: 4 },
   suggestTitle: { color: p.okText, fontSize: 14, fontWeight: '900' },
   suggestReason: { color: p.okText, fontSize: 12, lineHeight: 17 },
-  suggestBtn: { alignSelf: 'flex-start', backgroundColor: p.accent, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8, marginTop: 8 },
+  suggestBtn: { alignSelf: 'flex-start', backgroundColor: p.accentDark, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 8, marginTop: 8 },
   suggestBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 12.5 },
   suggestOk: { backgroundColor: p.okSoft, borderRadius: radii.input, paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12 },
   suggestOkText: { color: p.okText, fontSize: 12, fontWeight: '800' },
@@ -1057,7 +1049,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1163,7 +1155,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12.5, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   row2: { flexDirection: 'row', gap: 12 },
@@ -1191,14 +1183,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     justifyContent: 'center',
   },
   mealValue: { color: p.text, fontWeight: '800', fontSize: 14, minWidth: 18, textAlign: 'center' },
-  submitBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 6,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitText: { color: p.onAccent, fontWeight: '800', fontSize: 15 },
 });

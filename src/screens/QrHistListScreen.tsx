@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useTrackSearch, track } from '../utils/useTrack';
 import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -52,11 +54,11 @@ export default function QrHistListScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Historial de QR</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Historial de QR</Text>
             <Text style={styles.topSub}>{items.length} O.S. con actividad</Text>
           </View>
           <BrandMark />
@@ -71,7 +73,7 @@ export default function QrHistListScreen({ navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar por folio, estación o vuelo"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar por folio, estación o vuelo..."
@@ -88,9 +90,7 @@ export default function QrHistListScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <FlatList
@@ -208,8 +208,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   searchInput: { flex: 1, color: p.text, fontSize: 14 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

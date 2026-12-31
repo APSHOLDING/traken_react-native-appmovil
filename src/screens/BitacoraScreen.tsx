@@ -1,14 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -138,11 +132,11 @@ export default function BitacoraScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Bitácora</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Bitácora</Text>
             <Text style={styles.topSub}>{total} evento{total === 1 ? '' : 's'}</Text>
           </View>
           <BrandMark />
@@ -151,7 +145,7 @@ export default function BitacoraScreen({ navigation }: Props) {
         <View style={styles.filtersWrap}>
           <View style={styles.searchWrap}>
             <Ionicons name="search" size={16} color={p.textMuted} />
-            <TextInput
+            <TextInput accessibilityLabel="Buscar folio, detalle, usuario"
               value={query}
               onChangeText={setQuery}
               onSubmitEditing={runSearch}
@@ -162,14 +156,14 @@ export default function BitacoraScreen({ navigation }: Props) {
               returnKeyType="search"
             />
             {query.length > 0 && (
-              <Pressable onPress={() => { setQuery(''); load(1, true); }} hitSlop={8}>
+              <Pressable accessibilityLabel="Borrar" onPress={() => { setQuery(''); load(1, true); }} hitSlop={8}>
                 <Ionicons name="close-circle" size={16} color={p.textMuted} />
               </Pressable>
             )}
           </View>
           <View style={styles.chipRow}>
             {ORIGIN_FILTERS.map((f) => (
-              <Pressable
+              <Pressable accessibilityState={{ selected: origen === f.key }}
                 key={f.key || 'todos'}
                 style={[styles.chip, origen === f.key && styles.chipActive]}
                 onPress={() => setOrigen(f.key)}
@@ -186,9 +180,7 @@ export default function BitacoraScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={() => load(1, true)}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={() => load(1, true)} />
           </View>
         ) : (
           <FlatList
@@ -249,13 +241,7 @@ export default function BitacoraScreen({ navigation }: Props) {
             )}
             ListFooterComponent={
               hasMore ? (
-                <Pressable style={styles.moreBtn} onPress={loadMore} disabled={isLoadingMore}>
-                  {isLoadingMore ? (
-                    <ActivityIndicator color={p.accentText} />
-                  ) : (
-                    <Text style={styles.moreBtnText}>Cargar más</Text>
-                  )}
-                </Pressable>
+                <Button title="Cargar más" variant="outline" chico onPress={loadMore} loading={isLoadingMore} />
               ) : null
             }
           />
@@ -298,13 +284,11 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 13,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -343,6 +327,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   cardRef: { color: p.text, fontSize: 13.5, fontWeight: '700', marginBottom: 2 },
   cardUsuario: { color: p.accentText, fontSize: 11.5, fontWeight: '700', marginBottom: 4 },
   cardDetalle: { color: p.textMuted, fontSize: 12, lineHeight: 17 },
-  moreBtn: { alignItems: 'center', paddingVertical: 16 },
-  moreBtnText: { color: p.accentText, fontWeight: '800', fontSize: 13 },
 });

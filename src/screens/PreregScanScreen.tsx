@@ -1,5 +1,7 @@
 import React, { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -114,11 +116,11 @@ export default function PreregScanScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Escanear pasajero</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Escanear pasajero</Text>
             <Text style={styles.topSub}>QR personal de pre-registro</Text>
           </View>
           <BrandMark />
@@ -158,10 +160,12 @@ export default function PreregScanScreen({ navigation }: Props) {
                   </Text>
                 </View>
               ) : (
-                <Pressable style={styles.confirmBtn} onPress={confirmarAlta}>
-                  <Ionicons name="add-circle-outline" size={18} color={p.onAccent} />
-                  <Text style={styles.confirmBtnText}>Agregar a la O.S.</Text>
-                </Pressable>
+                <Button
+                  title="Agregar a la O.S."
+                  icon="add-circle-outline"
+                  onPress={confirmarAlta}
+                  style={{ marginTop: 14 }}
+                />
               )}
             </View>
 
@@ -172,7 +176,7 @@ export default function PreregScanScreen({ navigation }: Props) {
         ) : mode === 'manual' ? (
           <View style={styles.content}>
             <Text style={styles.instructions}>Escribe el código que le salió al pasajero al terminar su registro:</Text>
-            <TextInput
+            <TextInput accessibilityLabel="Código del pasajero"
               value={manualCode}
               onChangeText={setManualCode}
               placeholder="Ej. 7K4P2M"
@@ -182,9 +186,7 @@ export default function PreregScanScreen({ navigation }: Props) {
               autoCorrect={false}
             />
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
-            <Pressable style={styles.confirmBtn} onPress={buscarManual} disabled={!manualCode.trim()}>
-              <Text style={styles.confirmBtnText}>Buscar</Text>
-            </Pressable>
+            <Button title="Buscar" onPress={buscarManual} disabled={!manualCode.trim()} style={{ marginTop: 14 }} />
             <Pressable style={styles.rescanLink} onPress={() => setMode('scanning')}>
               <Text style={styles.rescanLinkText}>Volver a la cámara</Text>
             </Pressable>
@@ -202,9 +204,7 @@ export default function PreregScanScreen({ navigation }: Props) {
           <View style={styles.content}>
             <Ionicons name="camera-outline" size={36} color={p.textMuted} />
             <Text style={styles.instructions}>Activa el permiso de cámara para escanear el QR del pasajero.</Text>
-            <Pressable style={styles.confirmBtn} onPress={requestPermission}>
-              <Text style={styles.confirmBtnText}>Activar cámara</Text>
-            </Pressable>
+            <Button title="Activar cámara" onPress={requestPermission} style={{ marginTop: 14 }} />
             <Pressable style={styles.rescanLink} onPress={() => setMode('manual')}>
               <Text style={styles.rescanLinkText}>Escribir código a mano</Text>
             </Pressable>
@@ -323,18 +323,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     marginTop: 14,
   },
   blockText: { flex: 1, color: p.dangerText, fontSize: 12, lineHeight: 17 },
-  confirmBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-    marginTop: 14,
-  },
-  confirmBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 14 },
   rescanLink: { marginTop: 16, alignItems: 'center' },
   rescanLinkText: { color: p.accentText, fontSize: 13, fontWeight: '700' },
 });
