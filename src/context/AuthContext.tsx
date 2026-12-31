@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from '
 import { deleteToken, getToken, setToken } from '../utils/tokenStorage';
 import {
   getApiEnvironment,
+  impersonateRequest,
   loginRequest,
   logoutRequest,
   meRequest,
@@ -20,6 +21,8 @@ import { setOutboxUser } from '../utils/outbox';
 import { flushEvents, logEvent, setActivityUser, startActivityMonitor } from '../utils/activityLog';
 
 const TOKEN_KEY = 'traken_token';
+/** "Entrar como" (solo cuenta maestra): aqui se guarda el token REAL de la maestra mientras ve la app como otro usuario. */
+const ORIG_KEY = 'traken_token_orig';
 
 type AuthContextValue = {
   token: string | null;
@@ -32,6 +35,11 @@ type AuthContextValue = {
   setEnvironment: (env: ApiEnvironment) => Promise<void>;
   login: (email: string, password: string) => Promise<boolean>;
   logout: () => Promise<void>;
+  /** true mientras la maestra ve la app como otro usuario. */
+  simulando: boolean;
+  /** Devuelve null si salio bien, o el mensaje de error. */
+  entrarComo: (idUser: number) => Promise<string | null>;
+  volverAMiCuenta: () => Promise<void>;
   clearError: () => void;
 };
 
@@ -43,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [stations, setStations] = useState<StationDTO[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+  const [simulando, setSimulando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [environment, setEnvironmentState] = useState<ApiEnvironment>(getApiEnvironment());
 
@@ -109,7 +118,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setTokenState(storedToken);
             setUser(res.user);
             setStations(res.stations ?? []);
-            await saveLastProfile(res.user, res.stations ?? []);
+            let enSimulacion = false;
+            try { enSimulacion = !!(await getToken(ORIG_KEY)); } catch { /* sin simulacion */ }
+            setSimulando(enSimulacion);
+            if (!enSimulacion) await saveLastProfile(res.user, res.stations ?? []);   // no cachear el perfil de otra persona
             registerForPushNotificationsAsync();
           } else {
             await deleteToken(TOKEN_KEY);
@@ -146,6 +158,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await loginRequest(email, password);
       if (res.ok && res.token && res.user) {
+        await deleteToken(ORIG_KEY).catch(() => {});
+        setSimulando(false);
         await setToken(TOKEN_KEY, res.token);
         await saveLastEmail(email);
         await saveLastProfile(res.user, res.stations ?? []);
@@ -180,10 +194,58 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await logoutRequest();
     await resetBiometric();
     await deleteToken(TOKEN_KEY);
+    await deleteToken(ORIG_KEY).catch(() => {});
+    setSimulando(false);
     setAuthToken(null);
     setTokenState(null);
     setUser(null);
     setStations([]);
+  };
+
+  /**
+   * "Entrar como" (solo la cuenta maestra; el servidor lo vuelve a validar). Guarda el token real de la maestra y pasa a un token
+   * TEMPORAL (4 h) del otro usuario. Si algo falla no se cambia nada y la maestra sigue en su cuenta.
+   */
+  const entrarComo = async (idUser: number): Promise<string | null> => {
+    if (!token || simulando) return 'No se puede en este momento.';
+    try {
+      const res = await impersonateRequest(idUser);
+      if (!(res.ok && res.token && res.user)) return res.error ?? 'No se pudo entrar como ese usuario.';
+      await setToken(ORIG_KEY, token);
+      await setToken(TOKEN_KEY, res.token);
+      setAuthToken(res.token);
+      setTokenState(res.token);
+      setUser(res.user);
+      setStations(res.stations ?? []);
+      setSimulando(true);
+      return null;
+    } catch (e: any) {
+      return e?.userMessage ?? e?.response?.data?.error ?? 'No se pudo conectar con el servidor.';
+    }
+  };
+
+  /** Regresa a la cuenta real de la maestra y revoca el token temporal. */
+  const volverAMiCuenta = async () => {
+    const orig = await getToken(ORIG_KEY).catch(() => null);
+    await logoutRequest();   // revoca el token de simulacion (usa el token actual)
+    if (!orig) {
+      // No hay token guardado de la maestra: se cierra la sesion normal.
+      await deleteToken(TOKEN_KEY);
+      setAuthToken(null); setTokenState(null); setUser(null); setStations([]); setSimulando(false);
+      return;
+    }
+    await setToken(TOKEN_KEY, orig);
+    await deleteToken(ORIG_KEY).catch(() => {});
+    setAuthToken(orig);
+    setTokenState(orig);
+    setSimulando(false);
+    try {
+      const res = await meRequest();
+      if (res.ok && res.user) { setUser(res.user); setStations(res.stations ?? []); await saveLastProfile(res.user, res.stations ?? []); }
+    } catch {
+      const cached = await getLastProfile();
+      if (cached) { setUser(cached.user); setStations(cached.stations); }
+    }
   };
 
   const clearError = () => setError(null);
@@ -203,6 +265,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setUnauthorizedHandler(() => {
       deleteToken(TOKEN_KEY).catch(() => {});
+      deleteToken(ORIG_KEY).catch(() => {});
+      setSimulando(false);
       resetBiometric();
       setAuthToken(null);
       setTokenState(null);
@@ -225,9 +289,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setEnvironment,
       login,
       logout,
+      simulando,
+      entrarComo,
+      volverAMiCuenta,
       clearError,
     }),
-    [token, user, stations, isLoading, isAuthenticating, error, environment]
+    [token, user, stations, isLoading, isAuthenticating, error, environment, simulando]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

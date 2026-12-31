@@ -26,6 +26,7 @@ import EditPaxScreen from '../screens/EditPaxScreen';
 import DelayScreen from '../screens/DelayScreen';
 import CreateOrderScreen from '../screens/CreateOrderScreen';
 import BitacoraScreen from '../screens/BitacoraScreen';
+import SimularUsuarioScreen from '../screens/SimularUsuarioScreen';
 import ResumenScreen from '../screens/ResumenScreen';
 import VuelosScreen from '../screens/VuelosScreen';
 import DetallesListScreen from '../screens/DetallesListScreen';
@@ -100,6 +101,7 @@ export type RootStackParamList = {
   EditPax: EditPaxParams;
   Delay: DelayParams;
   Bitacora: undefined;
+  SimularUsuario: undefined;
   Resumen: undefined;
   Vuelos: undefined;
   DetallesList: undefined;
@@ -188,6 +190,7 @@ export default function RootNavigator() {
             <Stack.Screen name="EditPax" component={EditPaxScreen} />
             <Stack.Screen name="Delay" component={DelayScreen} />
             <Stack.Screen name="Bitacora" component={BitacoraScreen} />
+            <Stack.Screen name="SimularUsuario" component={SimularUsuarioScreen} />
             <Stack.Screen name="Resumen" component={ResumenScreen} />
             <Stack.Screen name="Vuelos" component={VuelosScreen} />
             <Stack.Screen name="DetallesList" component={DetallesListScreen} />
