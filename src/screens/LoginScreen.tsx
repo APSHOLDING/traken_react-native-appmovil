@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import {
+  ActivityIndicator,
   Animated,
   Image,
   KeyboardAvoidingView,
@@ -300,7 +301,10 @@ export default function LoginScreen() {
                     end={{ x: 1, y: 0 }}
                   >
                     {isAuthenticating ? (
+                      <>
+                      <ActivityIndicator color="#fff" />
                       <Text style={styles.buttonText}>Verificando…</Text>
+                    </>
                     ) : (
                       <>
                         <Text style={styles.buttonText}>Ingresar</Text>

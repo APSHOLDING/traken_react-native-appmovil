@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -202,7 +203,7 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
@@ -210,12 +211,13 @@ export default function IncidenciasScListScreen({ navigation }: Props) {
             <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
             removeClippedSubviews
             data={items}
+            filtros={`${status}|${mes}|${evento}|${airport}`}
             keyExtractor={(it) => `${it.folio}-${it.id_airport}`}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={

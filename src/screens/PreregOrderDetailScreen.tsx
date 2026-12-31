@@ -1,15 +1,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import Loading from '../components/Loading';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
-  FlatList,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -87,11 +87,13 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [bulkHotelFor, setBulkHotelFor] = useState(false);
   const [bulkJoinFor, setBulkJoinFor] = useState(false);
+  const [isBulkBusy, setIsBulkBusy] = useState(false);
 
   const [joinPickerFor, setJoinPickerFor] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  // Silencioso: deja la lista a la vista (conserva la página) mientras se actualiza.
+  const load = useCallback(async (silencioso = false) => {
+    if (!silencioso) setIsLoading(true);
     setError(null);
     try {
       const res = await getPreregDetail(folio, idAirport);
@@ -115,7 +117,7 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      load();
+      load(true);
     }, [load])
   );
 
@@ -141,7 +143,8 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
     try {
       const res = await assignPreregHotel(id, idHotel);
       if (res.ok) {
-        await load();
+        await load(true);
+        Alert.exito('Hotel asignado', hotels.find((h) => h.id === idHotel)?.name);
       } else {
         Alert.alert('No se pudo asignar', res.error ?? 'Intenta de nuevo.');
       }
@@ -157,7 +160,8 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
     try {
       const res = await assignPreregHotel(id, 0);
       if (res.ok) {
-        await load();
+        await load(true);
+        Alert.exito('Hotel quitado');
       } else {
         Alert.alert('No se pudo quitar', res.error ?? 'Intenta de nuevo.');
       }
@@ -173,7 +177,8 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
     try {
       const res = await unjoinPreregGroup(id);
       if (res.ok) {
-        await load();
+        await load(true);
+        Alert.exito('Pasajero separado del grupo');
       } else {
         Alert.alert('No se pudo separar', res.error ?? 'Intenta de nuevo.');
       }
@@ -190,7 +195,8 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
       const res = await joinPreregGroup(id, target);
       if (res.ok) {
         setJoinPickerFor(null);
-        await load();
+        await load(true);
+        Alert.exito('Pasajero unido al grupo');
       } else {
         Alert.alert('No se pudo unir', res.error ?? 'Intenta de nuevo.');
       }
@@ -206,7 +212,8 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
     try {
       const res = await reopenPreregPax(id);
       if (res.ok) {
-        await load();
+        await load(true);
+        Alert.exito('Registro reabierto');
       } else {
         Alert.alert('No se pudo reabrir', res.error ?? 'Intenta de nuevo.');
       }
@@ -232,38 +239,53 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
   };
 
   const handleBulkAssign = async (idHotel: number) => {
+    const ids = Array.from(selectedIds);
     setBulkHotelFor(false);
+    setIsBulkBusy(true);
     try {
       const roomN = parseInt(bulkRoom, 10);
       const room = roomN >= 1 && roomN <= 99 ? roomN : undefined; // habitacion opcional (1 a 99)
-      const res = await assignPreregHotelMany(Array.from(selectedIds), idHotel, room);
+      const res = await assignPreregHotelMany(ids, idHotel, room);
       if (res.ok) {
         setBulkRoom('');
         exitSelection();
-        await load();
+        await load(true);
+        Alert.exito('Hotel asignado', `${ids.length} pasajeros`);
       } else {
         Alert.alert('No se pudo asignar', res.error ?? 'Intenta de nuevo.');
       }
     } catch (e) {
       Alert.alert('Sin conexión', 'Intenta de nuevo.');
+    } finally {
+      setIsBulkBusy(false);
     }
   };
 
   const handleBulkJoin = async (leaderId: number) => {
     setBulkJoinFor(false);
+    setIsBulkBusy(true);
     try {
       const ids = Array.from(selectedIds).filter((id) => id !== leaderId);
       const res = await joinManyPreregGroup(leaderId, ids);
       if (res.ok) {
         exitSelection();
-        await load();
+        await load(true);
+        Alert.exito('Pasajeros unidos', `${ids.length + 1} en el grupo`);
       } else {
         Alert.alert('No se pudo unir', res.error ?? 'Intenta de nuevo.');
       }
     } catch (e) {
       Alert.alert('Sin conexión', 'Intenta de nuevo.');
+    } finally {
+      setIsBulkBusy(false);
     }
   };
+
+  const confirmar = (titulo: string, mensaje: string, accion: string, onPress: () => void) =>
+    Alert.alert(titulo, mensaje, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: accion, onPress },
+    ]);
 
   const agregarALaOs = (item: PreregPaxItem) => {
     navigation.navigate('AddPax', {
@@ -410,21 +432,22 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" chico onPress={load} />
+            <Button title="Reintentar" chico onPress={() => load()} />
           </View>
         ) : (
           <>
-            <FlatList
+            <ListaPaginada
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
             removeClippedSubviews
               data={filtered}
+              filtros={`${q}|${filter}`}
               keyExtractor={(p) => String(p.id)}
               contentContainerStyle={styles.listContent}
               keyboardShouldPersistTaps="handled"
@@ -502,7 +525,9 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
                     {item.group_code ? (
                       <View style={styles.groupRow}>
                         <Text style={styles.groupText}>Parte de un grupo (código {item.group_code})</Text>
-                        <Pressable onPress={() => handleUnjoin(item.id)} disabled={isBusy}>
+                        <Pressable onPress={() =>
+                            confirmar('Separar del grupo', `¿Separar a ${item.name} de su grupo?`, 'Separar', () => handleUnjoin(item.id))
+                          } disabled={isBusy}>
                           <Text style={styles.groupSeparar}>Separar</Text>
                         </Pressable>
                       </View>
@@ -528,7 +553,9 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
                               <Text style={styles.hotelAsignadoText} numberOfLines={1}>
                                 🏨 {item.hotel_name}
                               </Text>
-                              <Pressable onPress={() => handleQuitarHotel(item.id)} disabled={isBusy}>
+                              <Pressable onPress={() =>
+                                  confirmar('Quitar hotel', `¿Quitar ${item.hotel_name} a ${item.name}?`, 'Quitar', () => handleQuitarHotel(item.id))
+                                } disabled={isBusy}>
                                 <Text style={styles.quitarText}>Quitar</Text>
                               </Pressable>
                             </View>
@@ -558,7 +585,9 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
                             <Text style={styles.actionLinkText}>Unir a...</Text>
                           </Pressable>
                           {item.done_at ? (
-                            <Pressable style={styles.actionLink} onPress={() => handleReopen(item.id)} disabled={isBusy}>
+                            <Pressable style={styles.actionLink} onPress={() =>
+                                confirmar('Reabrir registro', `¿Reabrir el registro de ${item.name}?`, 'Reabrir', () => handleReopen(item.id))
+                              } disabled={isBusy}>
                               <Ionicons name="refresh-outline" size={13} color={p.accentText} />
                               <Text style={styles.actionLinkText}>Reabrir</Text>
                             </Pressable>
@@ -593,10 +622,11 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
               <View style={styles.bulkBar}>
                 <Text style={styles.bulkCount}>{selectedIds.size} seleccionados</Text>
                 <View style={styles.bulkActions}>
-                  <Pressable style={styles.bulkBtn} onPress={() => setBulkHotelFor(true)}>
+                  {isBulkBusy ? <ActivityIndicator color={p.accentText} accessibilityLabel="Guardando" /> : null}
+                  <Pressable style={styles.bulkBtn} onPress={() => setBulkHotelFor(true)} disabled={isBulkBusy}>
                     <Text style={styles.bulkBtnText}>Asignar hotel</Text>
                   </Pressable>
-                  <Pressable style={styles.bulkBtn} onPress={() => setBulkJoinFor(true)}>
+                  <Pressable style={styles.bulkBtn} onPress={() => setBulkJoinFor(true)} disabled={isBulkBusy}>
                     <Text style={styles.bulkBtnText}>Unir a...</Text>
                   </Pressable>
                 </View>

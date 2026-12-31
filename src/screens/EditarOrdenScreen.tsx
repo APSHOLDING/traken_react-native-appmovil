@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import DatePickerSheet from '../components/DatePickerSheet';
 import Alert from '../utils/alert';
@@ -299,7 +299,7 @@ export default function EditarOrdenScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto forma="formulario" />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />

@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Image,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -89,6 +89,8 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
       if (res.ok) {
         if (res.rechazados && res.rechazados.length > 0) {
           Alert.alert('Algunos archivos no se subieron', 'Solo se aceptan imágenes o PDF: ' + res.rechazados.join(', '));
+        } else {
+          Alert.exito(picked.length === 1 ? 'Archivo guardado' : 'Archivos guardados');
         }
         await loadFiles();
       } else {
@@ -161,7 +163,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto />
         ) : error || !data ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
@@ -274,7 +276,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
             ) : null}
 
             {isLoadingFiles ? (
-              <Loading style={{ marginVertical: 16 }} />
+              <Esqueleto />
             ) : files.length === 0 ? (
               <Text style={styles.emptyText}>No hay comprobantes subidos para esta O.S.</Text>
             ) : (

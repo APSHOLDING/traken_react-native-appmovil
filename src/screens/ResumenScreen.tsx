@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { track } from '../utils/useTrack';
-import Loading from '../components/Loading';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -174,7 +174,7 @@ export default function ResumenScreen({ navigation }: Props) {
           {esAdminGeneral && <Text style={styles.adminNote}>Vista de administrador: todas las estaciones.</Text>}
 
           {isLoading ? (
-            <Loading style={{ marginTop: 40 }} />
+            <Esqueleto />
           ) : error ? (
             <View style={styles.errorBox}>
               <Ionicons name="alert-circle" size={18} color={p.danger} />

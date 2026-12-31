@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import * as Clipboard from 'expo-clipboard';
@@ -334,7 +334,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
         {!order ? (
           // ---------- PASO 1: elegir O.S. ----------
           isLoading ? (
-            <Loading style={{ marginTop: 40 }} />
+            <Esqueleto forma="formulario" />
           ) : error ? (
             <View style={styles.center}>
               <Text style={styles.muted}>{error}</Text>

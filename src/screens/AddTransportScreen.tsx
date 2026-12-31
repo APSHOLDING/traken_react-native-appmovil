@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -66,6 +66,7 @@ export default function AddTransportScreen({ route, navigation }: Props) {
     error: loadError,
     offlineSince,
     reload: load,
+    refrescar,
   } = useOfflineLoad(
     `add_transport_options_${folio}_${idAirport}_${direction}`,
     async () => {
@@ -135,7 +136,8 @@ export default function AddTransportScreen({ route, navigation }: Props) {
             const res = await deleteTransport(row.id, folio, idAirport);
             if (res.ok) {
               if (editingId === row.id) resetForm();
-              load();
+              refrescar();
+              Alert.exito('Transporte eliminado', row.hotel_name.trim());
             } else {
               Alert.alert('No se pudo eliminar', res.error ?? res.msg ?? 'Intenta de nuevo.');
             }
@@ -182,12 +184,12 @@ export default function AddTransportScreen({ route, navigation }: Props) {
 
       if (editingId) {
         resetForm();
-        load();
+        refrescar();
         Alert.alert('Transporte actualizado', res.msg ?? '');
         return;
       }
 
-      load();
+      refrescar();
       const queued = 'queued' in res && !!res.queued;
       Alert.alert(queued ? 'Guardado sin conexión' : 'Transporte agregado', res.msg ?? '', [
         { text: 'Terminar', style: 'cancel', onPress: () => navigation.navigate('OpenOrders') },
@@ -224,7 +226,7 @@ export default function AddTransportScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto forma="formulario" />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
@@ -344,9 +346,10 @@ export default function AddTransportScreen({ route, navigation }: Props) {
               </View>
 
               <Button
-                title={isSaving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar Transporte'}
+                title={editingId ? 'Guardar cambios' : 'Guardar Transporte'}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
+                loading={isSaving}
                 style={{ marginTop: 26 }}
               />
             </ScrollView>

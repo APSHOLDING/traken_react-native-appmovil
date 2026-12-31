@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -100,15 +102,16 @@ export default function SimularUsuarioScreen({ navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <ActivityIndicator style={{ marginTop: 30 }} color={p.accent} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
             <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             data={filtered}
+            filtros={query}
             keyExtractor={(u) => String(u.id)}
             contentContainerStyle={{ paddingHorizontal: 14, paddingBottom: 30 }}
             ListEmptyComponent={<Text style={styles.empty}>Sin resultados.</Text>}

@@ -3,7 +3,6 @@ import { PruebaBadge, PruebaToggle } from '../components/PruebaBits';
 import { useTrackSearch, track } from '../utils/useTrack';
 import {
   ActivityIndicator,
-  FlatList,
   RefreshControl,
   StyleSheet,
   Text,
@@ -11,6 +10,8 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
+import ListaPaginada from '../components/ListaPaginada';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -254,8 +255,9 @@ export default function OpenOrdersScreen({ navigation }: Props) {
         </View>
         </View>
 
-        <FlatList
+        <ListaPaginada
           data={filtered}
+          filtros={`${q}|${verPruebas}`}
           keyExtractor={(o) => String(o.id)}
           contentContainerStyle={styles.listContent}
           keyboardShouldPersistTaps="handled"
@@ -275,7 +277,9 @@ export default function OpenOrdersScreen({ navigation }: Props) {
                   {q ? 'Sin resultados para tu búsqueda.' : 'No tienes órdenes abiertas.'}
                 </Text>
               </View>
-            ) : null
+            ) : (
+              <Esqueleto style={{ padding: 0 }} />
+            )
           }
           ListFooterComponent={
             totalAnteriores > 0 ? (

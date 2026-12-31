@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   Image,
@@ -12,6 +11,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import BottomSheet from '../components/BottomSheet';
 import Button from '../components/Button';
 import DatePickerSheet from '../components/DatePickerSheet';
@@ -557,7 +557,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
         </View>
 
         {isLoadingOptions ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto forma="formulario" />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />

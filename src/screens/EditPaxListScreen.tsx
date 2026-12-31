@@ -1,14 +1,14 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   ActivityIndicator,
-  FlatList,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,7 +20,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { radii } from '../theme/colors';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
-import { getOrderPax } from '../api/client';
+import { getOrderPax, ExistingPaxDTO } from '../api/client';
 import { useOfflineLoad, formatSavedAt } from '../utils/useOfflineLoad';
 import type { RootStackParamList } from '../navigation/RootNavigator';
 
@@ -36,6 +36,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditPaxList'>;
  * tiene sentido en un celular, asi que aqui se busca a la persona y se
  * edita una por una (EditPaxScreen).
  */
+type Fila =
+  | { kind: 'room'; key: string; num: number; hotel: string; total: number; ref: ExistingPaxDTO }
+  | { kind: 'pax'; key: string; item: ExistingPaxDTO; last: boolean };
+
+const esInicioDeHabitacion = (f: Fila) => f.kind !== 'pax';
+
 export default function EditPaxListScreen({ route, navigation }: Props) {
   const p = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -49,6 +55,7 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
     error,
     offlineSince,
     reload,
+    refrescar,
   } = useOfflineLoad(
     `edit_pax_list_${folio}_${idAirport}`,
     () => getOrderPax(folio, idAirport),
@@ -58,8 +65,8 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
 
   useFocusEffect(
     useCallback(() => {
-      reload();
-    }, [reload])
+      refrescar();
+    }, [refrescar])
   );
 
   const q = norm(query);
@@ -68,9 +75,6 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
 
   // Acomodados por HABITACION (como en la web): un encabezado por cuarto y abajo sus pasajeros. El numero de cuarto es estable
   // aunque se filtre por nombre.
-  type Fila =
-    | { kind: 'room'; key: string; num: number; hotel: string; total: number; ref: (typeof list)[number] }
-    | { kind: 'pax'; key: string; item: (typeof list)[number]; last: boolean };
   const filas = useMemo<Fila[]>(() => {
     const orden: number[] = [];
     const total: Record<number, number> = {};
@@ -120,7 +124,7 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
@@ -128,7 +132,7 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
             <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
@@ -144,6 +148,8 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
               ) : null
             }
             data={filas}
+            filtros={q}
+            iniciaGrupo={esInicioDeHabitacion}
             keyExtractor={(f) => f.key}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={

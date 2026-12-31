@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import Paginador from '../components/Paginador';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -70,7 +71,7 @@ export default function NotificationsScreen({ navigation }: Props) {
     try {
       const res = await getNotifications(pageToLoad);
       if (res.ok) {
-        setItems((prev) => (replace ? res.items ?? [] : [...prev, ...(res.items ?? [])]));
+        setItems(res.items ?? []);
         setHasMore(!!res.has_more);
         setPage(pageToLoad);
       } else {
@@ -89,6 +90,12 @@ export default function NotificationsScreen({ navigation }: Props) {
     markNotificationsSeen();
   }, [load]);
 
+  const lista = useRef<FlatList>(null);
+  const irAPagina = async (n: number) => {
+    await load(n, false);
+    lista.current?.scrollToOffset({ offset: 0, animated: false });
+  };
+
   return (
     <LinearGradient colors={p.bg} style={styles.flex}>
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
@@ -102,7 +109,7 @@ export default function NotificationsScreen({ navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
@@ -111,6 +118,7 @@ export default function NotificationsScreen({ navigation }: Props) {
           </View>
         ) : (
           <FlatList
+            ref={lista}
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
@@ -161,15 +169,7 @@ export default function NotificationsScreen({ navigation }: Props) {
               );
             }}
             ListFooterComponent={
-              hasMore ? (
-                <Button
-                  title="Cargar más"
-                  variant="outline"
-                  chico
-                  onPress={() => !isLoadingMore && load(page + 1, false)}
-                  loading={isLoadingMore}
-                />
-              ) : null
+              <Paginador pagina={page} hayMas={hasMore} cargando={isLoadingMore} onPagina={irAPagina} />
             }
           />
         )}

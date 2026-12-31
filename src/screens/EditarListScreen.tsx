@@ -2,9 +2,10 @@ import React, { useMemo, useState } from 'react';
 import PaxSearchBox from '../components/PaxSearchBox';
 import { PruebaBadge, PruebaToggle } from '../components/PruebaBits';
 import { useTrackSearch, track } from '../utils/useTrack';
-import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -49,6 +50,7 @@ export default function EditarListScreen({ navigation }: Props) {
     error,
     offlineSince,
     reload,
+    refrescar,
   } = useOfflineLoad(
     'all_orders',
     () => getAllOrders(),
@@ -84,7 +86,8 @@ export default function EditarListScreen({ navigation }: Props) {
             try {
               const res = await toggleOrderStatus(item.folio, item.id_airport, re);
               if (res.ok) {
-                reload();
+                refrescar();
+                Alert.exito(isOpen ? 'O.S. cerrada' : 'O.S. reabierta', `#${item.folio_display}`);
               } else {
                 Alert.alert('No se pudo actualizar', res.error ?? 'Intenta de nuevo.');
               }
@@ -136,7 +139,7 @@ export default function EditarListScreen({ navigation }: Props) {
         <PruebaToggle hidden={orders.filter((o) => o.es_prueba).length} show={verPruebas} onToggle={() => setVerPruebas((v) => !v)} />
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
@@ -144,8 +147,9 @@ export default function EditarListScreen({ navigation }: Props) {
             <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             data={filtered}
+            filtros={`${q}|${verPruebas}`}
             keyExtractor={(o) => String(o.id)}
             contentContainerStyle={styles.listContent}
             removeClippedSubviews
