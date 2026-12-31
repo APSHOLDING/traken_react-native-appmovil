@@ -51,7 +51,11 @@ export default function EditPaxScreen({ route, navigation }: Props) {
   const [idHotel, setIdHotel] = useState<number>(pax.id_hotel);
   const [ocupation, setOcupation] = useState(pax.ocupation || '');
   const [name, setName] = useState(pax.name);
-  const [voucher, setVoucher] = useState(pax.voucher || '');
+  // Un campo de voucher por cada foto de soporte. En la base va todo en un solo texto separado por ' | '.
+  const partesVoucher = (pax.voucher || '').split('|').map((x) => x.trim());
+  const [voucher, setVoucher] = useState(partesVoucher[0] || '');
+  const [extraVouchers, setExtraVouchers] = useState<Record<number, string>>({ 2: partesVoucher[1] || '', 3: partesVoucher[2] || '', 4: partesVoucher[3] || '' });
+  const setExtraVoucher = (n: number, v: string) => setExtraVouchers((prev) => ({ ...prev, [n]: v }));
   const [fSalida, setFSalida] = useState(pax.date_out);
   const [hora, setHora] = useState(pax.hour);
   const [chek, setChek] = useState<0 | 1 | 2>(pax.chek);
@@ -115,7 +119,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
         id_airport: idAirport,
         id_hotel: idHotel,
         name: name.trim(),
-        voucher: voucher.trim(),
+        voucher: [voucher, extraVouchers[2], extraVouchers[3], extraVouchers[4]].map((x) => (x || '').trim()).filter(Boolean).join(' | '),
         f_salida: fSalida.trim(),
         hora: hora.trim(),
         type,
@@ -276,8 +280,17 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                   onNameDetected={(detected) => setName(detected)}
                   onVoucherDetected={(codigo) => setVoucher(codigo)}
                 />
+                <FieldLabel text="Voucher (opcional)" />
+                <TextInput
+                  value={voucher}
+                  onChangeText={setVoucher}
+                  placeholder="Número de voucher / PNR"
+                  placeholderTextColor={p.placeholder}
+                  style={styles.input}
+                  autoCapitalize="characters"
+                />
                 {extraSlots.map((n) => (
-                  <View key={n} style={{ marginTop: 10 }}>
+                  <View key={n} style={{ marginTop: 14 }}>
                     <VoucherPhotoSection
                       slot={n}
                       idPax={pax.id}
@@ -287,13 +300,16 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                       initialRemoved={slotInfo(n).removed}
                       initialRotation={slotInfo(n).rotation}
                       onNameDetected={(detected) => setName((prev) => (prev.trim() ? prev : detected))}
-                      onVoucherDetected={(codigo) =>
-                        setVoucher((prev) => {
-                          const cur = (prev || '').trim();
-                          if (!cur) return codigo;
-                          return cur.includes(codigo) ? cur : cur + ' | ' + codigo;
-                        })
-                      }
+                      onVoucherDetected={(codigo) => setExtraVoucher(n, codigo)}
+                    />
+                    <FieldLabel text={'Voucher del soporte ' + n + ' (opcional)'} />
+                    <TextInput
+                      value={extraVouchers[n] || ''}
+                      onChangeText={(t) => setExtraVoucher(n, t)}
+                      placeholder="Número de voucher / PNR"
+                      placeholderTextColor={p.placeholder}
+                      style={styles.input}
+                      autoCapitalize="characters"
                     />
                   </View>
                 ))}
@@ -306,16 +322,6 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                     <Text style={styles.addSlotText}>Agregar otro soporte</Text>
                   </Pressable>
                 )}
-
-                <FieldLabel text="Voucher (opcional)" />
-                <TextInput
-                  value={voucher}
-                  onChangeText={setVoucher}
-                  placeholder="Número de voucher"
-                  placeholderTextColor={p.placeholder}
-                  style={styles.input}
-                  autoCapitalize="characters"
-                />
 
                 <FieldLabel text="Early / Late (opcional)" />
                 <ChipRow>
