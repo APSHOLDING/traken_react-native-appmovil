@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState, useMemo } from 'react';
-import Loading from '../components/Loading';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -421,7 +421,7 @@ export default function AddPaxScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto forma="formulario" />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />

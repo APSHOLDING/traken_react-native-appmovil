@@ -211,7 +211,7 @@ export default function UpdateBanner() {
         <Ionicons name="cloud-download-outline" size={18} color={colors.teal} />
         <Text style={styles.text}>Hay una actualización disponible</Text>
         <Pressable style={styles.btn} onPress={restart} disabled={restarting} hitSlop={8}>
-          <Text style={styles.btnText}>{restarting ? 'Reiniciando…' : 'Reiniciar'}</Text>
+          {restarting ? <ActivityIndicator size="small" /> : <Text style={styles.btnText}>Reiniciar</Text>}
         </Pressable>
         <Pressable onPress={() => setDismissed(true)} disabled={restarting} hitSlop={8}>
           <Text style={styles.laterText}>Después</Text>

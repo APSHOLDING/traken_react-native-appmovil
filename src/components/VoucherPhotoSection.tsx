@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from './Pressable';
+import Button from './Button';
 import Alert from '../utils/alert';
 import ImageViewer from './ImageViewer';
 import Ionicons from '../components/Ionicons';
@@ -142,6 +143,7 @@ export default function VoucherPhotoSection({
         setPhotoUrl(res.url);
         setRemoved(false);
         setRotation(0); // foto nueva: el servidor tambien reinicia su giro
+        Alert.exito('Foto guardada');
       } else {
         Alert.alert('No se pudo guardar la foto', res.error || res.msg || 'Intenta de nuevo.');
       }
@@ -173,6 +175,7 @@ export default function VoucherPhotoSection({
         setPhotoUrl(res.url);
         setRemoved(false);
         setRotation(0);
+        Alert.exito('Foto guardada');
       } else {
         Alert.alert('No se pudo guardar la foto', res.error || res.msg || 'Intenta de nuevo.');
       }
@@ -203,6 +206,7 @@ export default function VoucherPhotoSection({
             if (res.ok) {
               setPhotoUrl(null);
               setRemoved(true);
+              Alert.exito('Foto quitada', 'Puedes recuperarla con «Recuperar».');
             } else {
               Alert.alert('No se pudo quitar', res.error || res.msg || '');
             }
@@ -242,6 +246,7 @@ export default function VoucherPhotoSection({
       if (res.ok && res.url) {
         setPhotoUrl(res.url);
         setRemoved(false);
+        Alert.exito('Foto recuperada');
       } else {
         Alert.alert('No se pudo recuperar', res.error || res.msg || '');
       }
@@ -355,9 +360,7 @@ export default function VoucherPhotoSection({
                 <Pressable style={styles.guessCancelBtn} onPress={cancelarEscaneo}>
                   <Text style={styles.guessCancelText}>Cancelar</Text>
                 </Pressable>
-                <Pressable style={styles.guessUseBtn} onPress={confirmarNombreYGuardarFoto} disabled={isBusy}>
-                  <Text style={styles.guessUseText}>{isBusy ? 'Guardando...' : 'Usar este nombre'}</Text>
-                </Pressable>
+                <Button title="Usar este nombre" chico onPress={confirmarNombreYGuardarFoto} loading={isBusy} />
               </View>
             </>
           )}

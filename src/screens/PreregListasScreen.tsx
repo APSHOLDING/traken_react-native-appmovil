@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import * as ImagePicker from 'expo-image-picker';
@@ -39,8 +40,8 @@ export default function PreregListasScreen({ route, navigation }: Props) {
   const [busyBatchId, setBusyBatchId] = useState<number | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const load = useCallback(async (silencioso = false) => {
+    if (!silencioso) setIsLoading(true);
     setError(null);
     try {
       const res = await getPreregBatches(folio, idAirport);
@@ -70,7 +71,7 @@ export default function PreregListasScreen({ route, navigation }: Props) {
           `${res.nuevos ?? 0} pasajero(s) nuevo(s) pre-registrados.` +
             (res.omitidos ? ` ${res.omitidos} se omitieron (ya estaban registrados).` : '')
         );
-        await load();
+        await load(true);
       } else {
         Alert.alert('No se pudo importar', res.error ?? 'Intenta de nuevo.');
       }
@@ -91,7 +92,7 @@ export default function PreregListasScreen({ route, navigation }: Props) {
           `La IA leyó ${res.leidos ?? 0} pasajero(s): ${res.nuevos ?? 0} nuevo(s) pre-registrados` +
             (res.omitidos ? `, ${res.omitidos} omitido(s) (ya estaban registrados).` : '.')
         );
-        await load();
+        await load(true);
       } else {
         Alert.alert('No se pudo leer la lista', res.error ?? 'Intenta de nuevo.');
       }
@@ -175,15 +176,15 @@ export default function PreregListasScreen({ route, navigation }: Props) {
         <Text accessibilityRole="header" style={styles.sectionTitle}>Listas del portal de aerolínea</Text>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Button title="Reintentar" chico onPress={load} />
+            <Button title="Reintentar" chico onPress={() => load()} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}

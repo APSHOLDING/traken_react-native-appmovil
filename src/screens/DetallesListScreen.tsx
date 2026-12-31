@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { PruebaBadge, PruebaToggle } from '../components/PruebaBits';
 import { useTrackSearch, track } from '../utils/useTrack';
-import Loading from '../components/Loading';
-import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import ListaPaginada from '../components/ListaPaginada';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -125,7 +126,7 @@ export default function DetallesListScreen({ navigation }: Props) {
         <PruebaToggle hidden={orders.filter((o) => o.es_prueba).length} show={verPruebas} onToggle={() => setVerPruebas((v) => !v)} />
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
@@ -133,8 +134,9 @@ export default function DetallesListScreen({ navigation }: Props) {
             <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
-          <FlatList
+          <ListaPaginada
             data={filtered}
+            filtros={`${q}|${desde}|${hasta}|${estadoF}|${verPruebas}`}
             keyExtractor={(o) => String(o.id)}
             contentContainerStyle={styles.listContent}
             removeClippedSubviews

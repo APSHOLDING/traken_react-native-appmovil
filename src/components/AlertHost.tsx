@@ -63,8 +63,27 @@ export default function AlertHost() {
 
 function Tarjeta({ aviso, onPulsar, onDescartar }: { aviso: Aviso; onPulsar: (b: AlertButton) => void; onDescartar: () => void }) {
   const p = useTheme();
-  const { titulo, mensaje, botones } = aviso;
-  const tipo = tipoAviso(titulo, botones);
+  const { titulo, mensaje, botones, exito } = aviso;
+  const tipo = exito ? 'exito' : tipoAviso(titulo, botones);
+
+  const descartar = useRef(onDescartar);
+  useEffect(() => {
+    descartar.current = onDescartar;
+  });
+  useEffect(() => {
+    if (!exito) return;
+    let vivo = true;
+    let reloj: ReturnType<typeof setTimeout> | undefined;
+    AccessibilityInfo.isScreenReaderEnabled()
+      .catch(() => false)
+      .then((lector) => {
+        if (vivo && !lector) reloj = setTimeout(() => descartar.current(), 2200);
+      });
+    return () => {
+      vivo = false;
+      clearTimeout(reloj);
+    };
+  }, [aviso, exito]);
   const color = {
     exito: p.okText,
     error: p.dangerText,

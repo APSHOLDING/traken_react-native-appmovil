@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import Paginador from '../components/Paginador';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -59,6 +60,7 @@ export default function BitacoraScreen({ navigation }: Props) {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [porPagina, setPorPagina] = useState(0);
   const [origen, setOrigen] = useState<AuditOrigen | ''>('');
   const [query, setQuery] = useState('');
 
@@ -80,9 +82,10 @@ export default function BitacoraScreen({ navigation }: Props) {
       });
       if (res.ok) {
         const nextItems = res.items ?? [];
-        setItems((prev) => (replace ? nextItems : [...prev, ...nextItems]));
+        setItems(nextItems);
         setHasMore(!!res.has_more);
         setTotal(res.total ?? 0);
+        if (res.per_page) setPorPagina(res.per_page);
         setPage(pageToLoad);
         setOfflineSince(null);
         // Solo se guarda la "primera pagina, sin filtros" -- es la unica
@@ -123,8 +126,10 @@ export default function BitacoraScreen({ navigation }: Props) {
   }, [origen]);
 
   const runSearch = () => load(1, true);
-  const loadMore = () => {
-    if (!isLoadingMore && hasMore) load(page + 1, false);
+  const lista = useRef<FlatList<AuditLogItem>>(null);
+  const irAPagina = async (n: number) => {
+    await load(n, false);
+    lista.current?.scrollToOffset({ offset: 0, animated: false });
   };
 
   return (
@@ -175,7 +180,7 @@ export default function BitacoraScreen({ navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 30 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.danger} />
@@ -184,6 +189,7 @@ export default function BitacoraScreen({ navigation }: Props) {
           </View>
         ) : (
           <FlatList
+            ref={lista}
             initialNumToRender={12}
             maxToRenderPerBatch={10}
             windowSize={7}
@@ -240,9 +246,7 @@ export default function BitacoraScreen({ navigation }: Props) {
               </View>
             )}
             ListFooterComponent={
-              hasMore ? (
-                <Button title="Cargar más" variant="outline" chico onPress={loadMore} loading={isLoadingMore} />
-              ) : null
+              <Paginador pagina={page} total={porPagina ? Math.ceil(total / porPagina) : undefined} hayMas={hasMore} cargando={isLoadingMore} onPagina={irAPagina} />
             }
           />
         )}

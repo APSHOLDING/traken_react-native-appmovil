@@ -23,8 +23,8 @@ export function useOfflineLoad<TRes extends { ok: boolean; error?: string }, TDa
   const [error, setError] = useState<string | null>(null);
   const [offlineSince, setOfflineSince] = useState<number | null>(null);
 
-  const load = useCallback(async () => {
-    setIsLoading(true);
+  const cargar = useCallback(async (silencioso: boolean) => {
+    if (!silencioso) setIsLoading(true);
     setError(null);
     try {
       const res = await fetcher();
@@ -50,11 +50,15 @@ export function useOfflineLoad<TRes extends { ok: boolean; error?: string }, TDa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 
+  const load = useCallback(() => cargar(false), [cargar]);
+  /** Vuelve a pedir los datos dejando a la vista los que ya hay (conserva la página y el scroll). */
+  const refrescar = useCallback(() => cargar(true), [cargar]);
+
   useEffect(() => {
     load();
   }, [load]);
 
-  return { data, isLoading, error, offlineSince, reload: load };
+  return { data, isLoading, error, offlineSince, reload: load, refrescar };
 }
 
 export function formatSavedAt(ms: number): string {

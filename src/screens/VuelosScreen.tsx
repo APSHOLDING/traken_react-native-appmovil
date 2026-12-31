@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Loading from '../components/Loading';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import BottomSheet from '../components/BottomSheet';
 import { WebView } from 'react-native-webview';
@@ -119,7 +119,7 @@ export default function VuelosScreen({ navigation }: Props) {
         )}
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />

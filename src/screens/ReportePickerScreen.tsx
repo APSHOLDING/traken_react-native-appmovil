@@ -1,5 +1,4 @@
 import React, { useCallback, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   Platform,
   ScrollView,
@@ -9,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -135,7 +135,8 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           email: trimmed,
           script: data.script,
         });
-        setMsg({ ok: !!res.ok, text: res.msg ?? res.error ?? 'Respuesta inesperada.' });
+        if (res.ok) Alert.exito('Reporte enviado', trimmed);
+        else Alert.alert('No se pudo enviar', res.msg ?? res.error ?? 'Respuesta inesperada.');
       } catch (e) {
         const srv = (e as any)?.response?.data?.error;
         setMsg({
@@ -164,7 +165,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto />
         ) : error || !data ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
@@ -241,21 +242,21 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
                   {(firma.hotels ?? []).map((h) => (
                     <Button key={h.id_hotel}
                       variant="outline"
-                      title={downloadingKey === 'f' + h.id_hotel ? 'Descargando…' : `${h.name} (${h.total_pax} pax)`}
+                      title={`${h.name} (${h.total_pax} pax)`}
                       icon="download-outline"
                       chico
                       onPress={() => handleDownload(h.id_hotel, h.name, h.download_path, true)}
-                      disabled={downloadingKey === 'f' + h.id_hotel}
+                      loading={downloadingKey === 'f' + h.id_hotel}
                       style={{ flex: 1 }}
                     />
                   ))}
                   {!!firma.download_path_general && (
                     <Button
-                      title={downloadingKey === 'f0' ? 'Descargando…' : `★ GENERAL (${firma.total_general ?? 0} pax)`}
+                      title={`★ GENERAL (${firma.total_general ?? 0} pax)`}
                       icon="download-outline"
                       chico
                       onPress={() => handleDownload(0, 'GENERAL', firma.download_path_general!, true)}
-                      disabled={downloadingKey === 'f0'}
+                      loading={downloadingKey === 'f0'}
                       style={{ flex: 1 }}
                     />
                   )}

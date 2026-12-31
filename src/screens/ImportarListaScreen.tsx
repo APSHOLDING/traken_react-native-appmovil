@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -304,6 +304,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
 
     setIsSaving(false);
     setProgress(`✅ Listo: ${ok} habitación(es) y ${paxGuardados} pasajero(s) guardados.`);
+    Alert.exito('Lista cargada', `${ok} habitación(es) y ${paxGuardados} pasajero(s) guardados.`);
     setText('');
     await AsyncStorage.removeItem(draftKey).catch(() => {});
   };
@@ -313,7 +314,7 @@ export default function ImportarListaScreen({ route, navigation }: Props) {
       <LinearGradient colors={p.bg} style={styles.flex}>
         <StatusBar style={p.isDark ? 'light' : 'dark'} />
         <SafeAreaView style={styles.flex}>
-          <Loading style={{ marginTop: 60 }} />
+          <Esqueleto />
         </SafeAreaView>
       </LinearGradient>
     );

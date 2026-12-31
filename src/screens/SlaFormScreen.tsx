@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import BottomSheet from '../components/BottomSheet';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
@@ -86,6 +87,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [pasoGuardando, setPasoGuardando] = useState<number | null>(null);
 
   const [manualPaso, setManualPaso] = useState<number | null>(null);
   const [manualDate, setManualDate] = useState(toISODate(new Date()));
@@ -129,6 +131,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
   }, [load]);
 
   const handleAhora = async (paso: number) => {
+    setPasoGuardando(paso);
     setIsSaving(true);
     try {
       const res = await saveSlaPaso({ folio, ap: idAirport, paso, modo: 'ahora', device_ms: Date.now() });
@@ -140,6 +143,8 @@ export default function SlaFormScreen({ route, navigation }: Props) {
             'Reloj del teléfono desfasado',
             `Tu teléfono tiene ${Math.round(Math.abs(saved.drift) / 60)} min de diferencia con el servidor. Se guardó la hora del servidor (correcta), esto es solo un aviso.`
           );
+        } else {
+          Alert.exito('Hora registrada', saved?.nombre);
         }
       } else {
         Alert.alert('No se pudo guardar', res.error ?? 'Intenta de nuevo.');
@@ -148,6 +153,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
       Alert.alert('Sin conexión', 'Para registrar tiempos del SLA se necesita internet: la hora oficial la pone el servidor. Lo que ves es lo último guardado; inténtalo cuando haya señal.');
     } finally {
       setIsSaving(false);
+      setPasoGuardando(null);
     }
   };
 
@@ -178,6 +184,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
       if (res.ok) {
         setState(res);
         setManualPaso(null);
+        Alert.exito('Hora corregida', `${manualDate} ${manualHour}`);
       } else {
         Alert.alert('No se pudo guardar', res.error ?? 'Intenta de nuevo.');
       }
@@ -214,6 +221,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
       if (res.ok) {
         setState(res);
         setModalidadNotaFor(null);
+        Alert.exito('Modalidad cambiada', modalidadNotaFor);
       } else {
         Alert.alert('No se pudo guardar', res.error ?? 'Intenta de nuevo.');
       }
@@ -232,6 +240,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
       if (res.ok) {
         setState(res);
         setComentarioText('');
+        Alert.exito('Comentario agregado');
       } else {
         Alert.alert('No se pudo guardar', res.error ?? 'Intenta de nuevo.');
       }
@@ -258,7 +267,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <ActivityIndicator color={th.accentText} style={{ marginTop: 30 }} />
+          <Esqueleto forma="formulario" />
         ) : error ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={th.dangerText} />
@@ -367,7 +376,11 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                         onPress={() => handleAhora(p.paso)}
                         disabled={isSaving}
                       >
-                        <Ionicons name="time" size={14} color={th.onAccent} />
+                        {pasoGuardando === p.paso ? (
+                          <ActivityIndicator size="small" color={th.onAccent} />
+                        ) : (
+                          <Ionicons name="time" size={14} color={th.onAccent} />
+                        )}
                         <Text style={styles.pasoBtnAhoraText}>Ahora</Text>
                       </Pressable>
                       <Pressable style={[styles.pasoBtn, styles.pasoBtnManual]} onPress={() => openManual(p.paso)} disabled={isSaving}>
@@ -404,7 +417,7 @@ export default function SlaFormScreen({ route, navigation }: Props) {
                     multiline
                   />
                   <Pressable accessibilityLabel="Enviar comentario" hitSlop={8} style={styles.addComentarioBtn} onPress={handleAddComentario} disabled={isSaving}>
-                    <Ionicons name="send" size={16} color={th.onAccent} />
+                    {isSaving ? <ActivityIndicator size="small" color={th.onAccent} /> : <Ionicons name="send" size={16} color={th.onAccent} />}
                   </Pressable>
                 </View>
               )}

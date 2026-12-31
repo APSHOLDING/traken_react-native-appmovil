@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import Loading from '../components/Loading';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import Pressable from '../components/Pressable';
+import Esqueleto from '../components/Esqueleto';
 import Button from '../components/Button';
 import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -160,6 +160,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
             const res = await deletePax(pax.id, folio, idAirport);
             if (res.ok) {
               navigation.goBack();
+              Alert.exito('Pasajero eliminado', pax.name);
             } else {
               Alert.alert('No se pudo eliminar', res.error ?? res.msg ?? 'Intenta de nuevo.');
             }
@@ -189,6 +190,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
               const res = await deleteRoom(pax.id_orders_open, folio, idAirport);
               if (res.ok) {
                 navigation.goBack();
+                Alert.exito('Habitación eliminada', `${roommates.length + 1} pasajeros`);
               } else {
                 Alert.alert('No se pudo eliminar', res.error ?? res.msg ?? 'Intenta de nuevo.');
               }
@@ -219,7 +221,7 @@ export default function EditPaxScreen({ route, navigation }: Props) {
         </View>
 
         {isLoading ? (
-          <Loading style={{ marginTop: 40 }} />
+          <Esqueleto forma="formulario" />
         ) : loadError ? (
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
@@ -378,14 +380,16 @@ export default function EditPaxScreen({ route, navigation }: Props) {
               </View>
 
               <Button
-                title={isSaving ? 'Guardando...' : 'Guardar Cambios'}
+                title="Guardar Cambios"
+              loading={isSaving}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
                 style={{ marginTop: 18 }}
               />
 
               <Button
-                title={isDeleting ? 'Eliminando...' : 'Eliminar pasajero'}
+                title="Eliminar pasajero"
+              loading={isDeleting}
                 variant="danger"
                 icon="trash-outline"
                 onPress={handleDeletePax}
