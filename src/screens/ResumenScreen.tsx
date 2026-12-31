@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { track } from '../utils/useTrack';
 import Loading from '../components/Loading';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -143,10 +145,10 @@ export default function ResumenScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>Resumen por Estación</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>Resumen por Estación</Text>
           <BrandMark />
         </View>
 
@@ -163,7 +165,7 @@ export default function ResumenScreen({ navigation }: Props) {
           {/* Atajos de mes: un toque y listo */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.monthRow}>
             {monthChips.map((m) => (
-              <Pressable key={m} style={[styles.monthChip, periodo === m && styles.monthChipOn]} onPress={() => { setPeriodo(m); track('filtro', `Resumen por estación: mes ${m}`, { screen: 'Resumen' }); }}>
+              <Pressable accessibilityState={{ selected: periodo === m }} key={m} style={[styles.monthChip, periodo === m && styles.monthChipOn]} onPress={() => { setPeriodo(m); track('filtro', `Resumen por estación: mes ${m}`, { screen: 'Resumen' }); }}>
                 <Text style={[styles.monthChipText, periodo === m && styles.monthChipTextOn]}>{monthShort(m)}</Text>
               </Pressable>
             ))}
@@ -177,9 +179,7 @@ export default function ResumenScreen({ navigation }: Props) {
             <View style={styles.errorBox}>
               <Ionicons name="alert-circle" size={18} color={p.danger} />
               <Text style={styles.errorText}>{error}</Text>
-              <Pressable style={styles.retryBtn} onPress={load}>
-                <Text style={styles.retryText}>Reintentar</Text>
-              </Pressable>
+              <Button title="Reintentar" chico onPress={load} />
             </View>
           ) : rows.length === 0 ? (
             <View style={styles.emptyWrap}>
@@ -224,7 +224,7 @@ export default function ResumenScreen({ navigation }: Props) {
               {/* Ordenar y buscar */}
               <View style={styles.sortRow}>
                 {([['pax', 'Pasajeros'], ['operaciones', 'Operaciones'], ['habitaciones', 'Habitaciones']] as const).map(([k, l]) => (
-                  <Pressable key={k} style={[styles.sortChip, sortBy === k && styles.sortChipOn]} onPress={() => { setSortBy(k); track('filtro', `Resumen por estación: ordenó por ${l}`, { screen: 'Resumen' }); }}>
+                  <Pressable accessibilityState={{ selected: sortBy === k }} key={k} style={[styles.sortChip, sortBy === k && styles.sortChipOn]} onPress={() => { setSortBy(k); track('filtro', `Resumen por estación: ordenó por ${l}`, { screen: 'Resumen' }); }}>
                     <Text style={[styles.sortChipText, sortBy === k && styles.sortChipTextOn]}>{l}</Text>
                   </Pressable>
                 ))}
@@ -232,7 +232,7 @@ export default function ResumenScreen({ navigation }: Props) {
               {rows.length > 5 ? (
                 <View style={styles.searchWrap}>
                   <Ionicons name="search" size={15} color={p.textMuted} />
-                  <TextInput
+                  <TextInput accessibilityLabel="Buscar estación (CUN, Los Cabos…)"
                     value={query}
                     onChangeText={setQuery}
                     placeholder="Buscar estación (CUN, Los Cabos…)"
@@ -346,8 +346,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   adminNote: { color: p.textMuted, fontSize: 11.5, textAlign: 'center', marginBottom: 14, marginTop: 4 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   emptyWrap: { alignItems: 'center', paddingVertical: 60, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
   card: {
@@ -359,7 +357,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     marginTop: 14,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  iataBadge: { backgroundColor: p.accent, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
+  iataBadge: { backgroundColor: p.accentDark, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
   iataText: { color: p.onAccent, fontWeight: '900', fontSize: 12 },
   airportName: { color: p.text, fontWeight: '700', fontSize: 13, flex: 1 },
   statsRow: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -370,7 +368,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   statLabelLight: { color: 'rgba(255,255,255,0.75)' },
   monthRow: { gap: 8, paddingBottom: 12, paddingRight: 8 },
   monthChip: { backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: 18, paddingHorizontal: 13, paddingVertical: 7 },
-  monthChipOn: { backgroundColor: p.accent, borderColor: p.accent },
+  monthChipOn: { backgroundColor: p.accentDark, borderColor: p.accent },
   monthChipText: { color: p.text, fontSize: 12.5, fontWeight: '700', textTransform: 'capitalize' },
   monthChipTextOn: { color: p.onAccent },
   hero: { borderRadius: 22, padding: 18, marginTop: 4 },
@@ -387,7 +385,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   heroLeader: { color: '#fff', fontSize: 12, fontWeight: '700', marginTop: 14, lineHeight: 17 },
   sortRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
   sortChip: { backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
-  sortChipOn: { backgroundColor: p.accent, borderColor: p.accent },
+  sortChipOn: { backgroundColor: p.accentDark, borderColor: p.accent },
   sortChipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   sortChipTextOn: { color: p.onAccent },
   searchWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: radii.input, paddingHorizontal: 12, height: 42, marginTop: 10 },
@@ -395,7 +393,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   rank: { color: p.textMuted, fontWeight: '900', fontSize: 13, width: 18 },
   cardPax: { color: p.accentText, fontWeight: '900', fontSize: 13 },
   barTrack: { height: 6, borderRadius: 3, backgroundColor: p.divider, marginBottom: 12, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: p.accent },
+  barFill: { height: 6, borderRadius: 3, backgroundColor: p.accentDark },
   totalCard: { backgroundColor: colors.navy3, borderColor: colors.navy3, marginBottom: 6 },
   totalLabel: { color: '#fff', fontWeight: '900', fontSize: 11, letterSpacing: 1, marginBottom: 10, textAlign: 'center' },
 });

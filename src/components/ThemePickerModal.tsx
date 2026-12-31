@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
+import BottomSheet from './BottomSheet';
+import Button from './Button';
 import * as Updates from 'expo-updates';
 import Constants from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../context/ThemeContext';
-import { ACCENT_IDS, ACCENTS, buildTheme, MODE_IDS, MODE_LABELS } from '../theme/themes';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import { ACCENT_IDS, ACCENTS, buildTheme, MODE_IDS, MODE_LABELS, ThemeTokens } from '../theme/themes';
 
 type Props = { visible: boolean; onClose: () => void };
 
@@ -18,7 +20,7 @@ type UpdState = 'idle' | 'checking' | 'downloading' | 'none' | 'error';
 
 export default function ThemePickerModal({ visible, onClose }: Props) {
   const t = useTheme();
-  const insets = useSafeAreaInsets();
+  const styles = useThemedStyles(makeStyles);
   const [upd, setUpd] = useState<UpdState>('idle');
 
   // Version que corre este celular (solo existe en la app instalada, no en la vista web).
@@ -48,24 +50,14 @@ export default function ThemePickerModal({ visible, onClose }: Props) {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 18 }]} onPress={() => {}}>
-          <View style={styles.grab} />
-          <View style={styles.head}>
-            <Text style={styles.title}>Personalizar</Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={22} color="#16214d" />
-            </Pressable>
-          </View>
-
-          <Text style={styles.section}>ESTILO</Text>
+    <BottomSheet visible={visible} onClose={onClose} title="Personalizar">
+          <Text style={styles.section} accessibilityRole="header">ESTILO</Text>
           <View style={styles.modeRow}>
             {MODE_IDS.map((m) => {
               const preview = buildTheme(m, t.accentId);
               const selected = t.mode === m;
               return (
-                <Pressable key={m} style={styles.modeCol} onPress={() => t.setMode(m)}>
+                <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} key={m} style={styles.modeCol} onPress={() => t.setMode(m)}>
                   <LinearGradient
                     colors={preview.bg}
                     style={[styles.modePreview, selected && { borderColor: t.accent, borderWidth: 2.5 }]}
@@ -82,12 +74,12 @@ export default function ThemePickerModal({ visible, onClose }: Props) {
                       ))}
                     </View>
                     {selected && (
-                      <View style={[styles.check, { backgroundColor: t.accent }]}>
+                      <View style={[styles.check, { backgroundColor: t.accentDark }]}>
                         <Ionicons name="checkmark" size={12} color="#fff" />
                       </View>
                     )}
                   </LinearGradient>
-                  <Text style={[styles.modeLabel, selected && { color: '#16214d', fontWeight: '800' }]}>
+                  <Text style={[styles.modeLabel, selected && { color: t.text, fontWeight: '800' }]}>
                     {MODE_LABELS[m].label}
                   </Text>
                   <Text style={styles.modeHint} numberOfLines={2}>
@@ -98,19 +90,19 @@ export default function ThemePickerModal({ visible, onClose }: Props) {
             })}
           </View>
 
-          <Text style={styles.section}>COLOR</Text>
+          <Text style={styles.section} accessibilityRole="header">COLOR</Text>
           <View style={styles.accentRow}>
             {ACCENT_IDS.map((id) => {
               const selected = t.accentId === id;
               return (
-                <Pressable key={id} style={styles.accentCol} onPress={() => t.setAccent(id)} hitSlop={4}>
+                <Pressable accessibilityRole="radio" accessibilityState={{ checked: selected }} key={id} style={styles.accentCol} onPress={() => t.setAccent(id)} hitSlop={4}>
                   <LinearGradient
                     colors={[ACCENTS[id].main, ACCENTS[id].dark]}
                     style={[styles.dot, selected && styles.dotSelected]}
                   >
                     {selected && <Ionicons name="checkmark" size={18} color="#fff" />}
                   </LinearGradient>
-                  <Text style={[styles.dotLabel, selected && { color: '#16214d', fontWeight: '800' }]} numberOfLines={1}>
+                  <Text style={[styles.dotLabel, selected && { color: t.text, fontWeight: '800' }]} numberOfLines={1}>
                     {ACCENTS[id].label}
                   </Text>
                 </Pressable>
@@ -120,49 +112,26 @@ export default function ThemePickerModal({ visible, onClose }: Props) {
 
           {canUpdate && (
             <>
-              <Text style={styles.section}>ACTUALIZACIONES</Text>
+              <Text style={styles.section} accessibilityRole="header">ACTUALIZACIONES</Text>
               <View style={styles.updBox}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.updTitle}>Versión {version}</Text>
                   <Text style={styles.updSub}>
                     {updDate ? `Actualización ${updId} · ${updDate}` : 'Versión base (sin actualizaciones descargadas)'}
                   </Text>
-                  {upd === 'none' && <Text style={styles.updOk}>✓ Ya tienes lo más reciente</Text>}
-                  {upd === 'error' && <Text style={styles.updErr}>No se pudo revisar. Revisa tu internet.</Text>}
+                  {upd === 'none' && <Text style={styles.updOk} accessibilityLiveRegion="polite">✓ Ya tienes lo más reciente</Text>}
+                  {upd === 'error' && <Text style={styles.updErr} accessibilityLiveRegion="polite">No se pudo revisar. Revisa tu internet.</Text>}
                 </View>
-                <Pressable
-                  style={[styles.updBtn, (upd === 'checking' || upd === 'downloading') && { opacity: 0.7 }]}
-                  onPress={buscarActualizacion}
-                  disabled={upd === 'checking' || upd === 'downloading'}
-                >
-                  {upd === 'checking' || upd === 'downloading' ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <Text style={styles.updBtnText}>Buscar ahora</Text>
-                  )}
-                </Pressable>
+                <Button title="Buscar ahora" chico onPress={buscarActualizacion} loading={upd === 'checking' || upd === 'downloading'} />
               </View>
             </>
           )}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' },
-  sheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 26,
-    borderTopRightRadius: 26,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-  },
-  grab: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: '#cbd5e1', marginBottom: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: '#16214d', fontSize: 19, fontWeight: '800' },
-  section: { color: '#94a3b8', fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 10 },
+const makeStyles = (p: ThemeTokens) => StyleSheet.create({
+  section: { color: p.textFaint, fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginTop: 18, marginBottom: 10 },
   modeRow: { flexDirection: 'row', gap: 10 },
   modeCol: { flex: 1 },
   modePreview: {
@@ -170,7 +139,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 8,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: p.divider,
     overflow: 'hidden',
   },
   miniHeader: { height: 20, borderRadius: 7, marginBottom: 6 },
@@ -186,8 +155,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  modeLabel: { color: '#475569', fontSize: 12.5, fontWeight: '700', marginTop: 8, textAlign: 'center' },
-  modeHint: { color: '#94a3b8', fontSize: 10.5, textAlign: 'center', marginTop: 1 },
+  modeLabel: { color: p.textMuted, fontSize: 12.5, fontWeight: '700', marginTop: 8, textAlign: 'center' },
+  modeHint: { color: p.textFaint, fontSize: 10.5, textAlign: 'center', marginTop: 1 },
   accentRow: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 14 },
   accentCol: { width: '25%', alignItems: 'center' },
   dot: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
@@ -196,15 +165,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: p.cardStrong,
     borderRadius: 14,
     padding: 12,
   },
-  updTitle: { color: '#16214d', fontSize: 13.5, fontWeight: '800' },
-  updSub: { color: '#64748b', fontSize: 11.5, marginTop: 2 },
-  updOk: { color: '#15803d', fontSize: 11.5, fontWeight: '700', marginTop: 4 },
-  updErr: { color: '#b91c1c', fontSize: 11.5, fontWeight: '700', marginTop: 4 },
-  updBtn: { backgroundColor: '#16214d', borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14, minWidth: 96, alignItems: 'center' },
-  updBtnText: { color: '#fff', fontWeight: '800', fontSize: 12.5 },
-  dotLabel: { color: '#64748b', fontSize: 11, marginTop: 5, fontWeight: '600' },
+  updTitle: { color: p.text, fontSize: 13.5, fontWeight: '800' },
+  updSub: { color: p.textMuted, fontSize: 11.5, marginTop: 2 },
+  updOk: { color: p.okText, fontSize: 11.5, fontWeight: '700', marginTop: 4 },
+  updErr: { color: p.dangerText, fontSize: 11.5, fontWeight: '700', marginTop: 4 },
+  dotLabel: { color: p.textMuted, fontSize: 11, marginTop: 5, fontWeight: '600' },
 });

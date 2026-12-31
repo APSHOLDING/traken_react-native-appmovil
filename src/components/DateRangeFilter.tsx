@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
+import DatePickerSheet from './DatePickerSheet';
 import Ionicons from '../components/Ionicons';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { radii } from '../theme/colors';
@@ -59,7 +61,7 @@ export default function DateRangeFilter({ desde, hasta, onChangeDesde, onChangeH
         <Text style={[styles.value, !hasta && styles.placeholder]}>{hasta ? formatDisplay(hasta) : '—'}</Text>
       </Pressable>
       {hasFilter ? (
-        <Pressable
+        <Pressable accessibilityLabel="Borrar"
           style={styles.clearBtn}
           onPress={() => {
             onChangeDesde('');
@@ -80,23 +82,13 @@ export default function DateRangeFilter({ desde, hasta, onChangeDesde, onChangeH
         />
       )}
       {Platform.OS === 'ios' && (
-        <Modal visible={!!activePicker} transparent animationType="slide" onRequestClose={() => setActivePicker(null)}>
-          <View style={styles.iosOverlay}>
-            <View style={styles.iosSheet}>
-              <Pressable style={styles.iosDone} onPress={() => setActivePicker(null)}>
-                <Text style={styles.iosDoneText}>Listo</Text>
-              </Pressable>
-              {activePicker && (
-                <DateTimePicker
-                  value={parseISODate(activePicker === 'desde' ? desde : hasta)}
-                  mode="date"
-                  display="spinner"
-                  onChange={handleChange}
-                />
-              )}
-            </View>
-          </View>
-        </Modal>
+        <DatePickerSheet
+          visible={!!activePicker}
+          mode="date"
+          value={parseISODate(activePicker === 'desde' ? desde : hasta)}
+          onChange={handleChange}
+          onClose={() => setActivePicker(null)}
+        />
       )}
     </View>
   );
@@ -120,8 +112,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   value: { color: p.text, fontSize: 12, fontWeight: '700', flexShrink: 1 },
   placeholder: { color: p.placeholder, fontWeight: '500' },
   clearBtn: { padding: 4 },
-  iosOverlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'flex-end' },
-  iosSheet: { backgroundColor: p.modalBg, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 10 },
-  iosDone: { alignItems: 'flex-end', padding: 14 },
-  iosDoneText: { color: p.accentText, fontWeight: '800', fontSize: 14 },
 });

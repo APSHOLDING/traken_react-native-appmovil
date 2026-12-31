@@ -16,15 +16,16 @@ export const MODE_LABELS: Record<ThemeMode, { label: string; hint: string }> = {
   oscuro: { label: 'Oscuro', hint: 'Fondo oscuro' },
 };
 
-export const ACCENTS: Record<AccentId, { label: string; main: string; dark: string }> = {
-  teal: { label: 'Turquesa', main: '#2bb7b3', dark: '#1f8f8c' },
-  azul: { label: 'Azul', main: '#2563eb', dark: '#1d4ed8' },
-  marino: { label: 'Marino', main: '#233163', dark: '#16214d' },
-  verde: { label: 'Verde', main: '#16a34a', dark: '#0f7a37' },
-  morado: { label: 'Morado', main: '#7c3aed', dark: '#6d28d9' },
-  rosa: { label: 'Rosa', main: '#db2777', dark: '#be185d' },
-  naranja: { label: 'Naranja', main: '#ea580c', dark: '#c2410c' },
-  rojo: { label: 'Rojo', main: '#dc2626', dark: '#b91c1c' },
+/** `dark` lleva texto blanco encima (contraste >= 4.5); `light` es el acento como texto sobre fondo oscuro. */
+export const ACCENTS: Record<AccentId, { label: string; main: string; dark: string; light: string }> = {
+  teal: { label: 'Turquesa', main: '#2bb7b3', dark: '#197a77', light: '#5ad1cd' },
+  azul: { label: 'Azul', main: '#2563eb', dark: '#1d4ed8', light: '#8fb4ff' },
+  marino: { label: 'Marino', main: '#233163', dark: '#16214d', light: '#a9b8f0' },
+  verde: { label: 'Verde', main: '#16a34a', dark: '#0f7a37', light: '#4ade80' },
+  morado: { label: 'Morado', main: '#7c3aed', dark: '#6d28d9', light: '#c4a7ff' },
+  rosa: { label: 'Rosa', main: '#db2777', dark: '#be185d', light: '#f9a8d4' },
+  naranja: { label: 'Naranja', main: '#ea580c', dark: '#c2410c', light: '#fdba74' },
+  rojo: { label: 'Rojo', main: '#dc2626', dark: '#b91c1c', light: '#fca5a5' },
 };
 
 export const ACCENT_IDS = Object.keys(ACCENTS) as AccentId[];
@@ -97,23 +98,23 @@ export type InnerTokens = {
   shadowCard: ViewStyle;
 };
 
-function inner(isDark: boolean, accent: string, accentDark: string): InnerTokens {
+function inner(isDark: boolean, accent: string, accentDark: string, accentLight: string): InnerTokens {
   if (isDark) {
     return {
       text: '#f4f6fb',
       textMuted: 'rgba(244,246,251,0.62)',
-      textFaint: 'rgba(244,246,251,0.40)',
+      textFaint: 'rgba(244,246,251,0.55)',
       onAccent: '#ffffff',
       card: 'rgba(255,255,255,0.07)',
       cardBorder: 'rgba(255,255,255,0.16)',
       cardStrong: 'rgba(255,255,255,0.13)',
       inputBg: 'rgba(255,255,255,0.09)',
       inputBorder: 'rgba(255,255,255,0.12)',
-      placeholder: 'rgba(244,246,251,0.38)',
+      placeholder: 'rgba(244,246,251,0.55)',
       divider: 'rgba(255,255,255,0.12)',
-      accentText: accent,
-      accentSoft: hexA(accent, 0.14),
-      accentBorder: hexA(accent, 0.4),
+      accentText: accentLight,
+      accentSoft: hexA(accentLight, 0.14),
+      accentBorder: hexA(accentLight, 0.4),
       danger: '#dc2626',
       dangerText: '#ffb4bb',
       dangerSoft: 'rgba(220,38,38,0.14)',
@@ -133,15 +134,15 @@ function inner(isDark: boolean, accent: string, accentDark: string): InnerTokens
   }
   return {
     text: '#16214d',
-    textMuted: '#64748b',
-    textFaint: '#94a3b8',
+    textMuted: '#566479',
+    textFaint: '#5f6d82',
     onAccent: '#ffffff',
     card: '#ffffff',
     cardBorder: '#e8edf4',
     cardStrong: '#f1f5f9',
     inputBg: '#f1f5f9',
     inputBorder: '#e2e8f0',
-    placeholder: '#94a3b8',
+    placeholder: '#5f6d82',
     divider: '#e2e8f0',
     accentText: accentDark,
     accentSoft: hexA(accent, 0.12),
@@ -191,10 +192,12 @@ export type ThemeTokens = InnerTokens & {
 };
 
 export function buildTheme(mode: ThemeMode, accentId: AccentId): ThemeTokens {
-  const a = ACCENTS[accentId] ?? ACCENTS[DEFAULT_ACCENT];
+  const elegido = ACCENTS[accentId] ?? ACCENTS[DEFAULT_ACCENT];
+  // El marino se pierde sobre los fondos marinos de 'web' y 'oscuro': ahí va un tono más claro.
+  const a = mode !== 'claro' && accentId === 'marino' ? { ...elegido, main: '#4a63b8', dark: '#3d529e' } : elegido;
   const base = { mode, accentId, accent: a.main, accentDark: a.dark };
   // Dentro de las pantallas internas 'web' y 'oscuro' comparten paleta oscura; solo 'claro' es claro.
-  const innerT = inner(mode !== 'claro', a.main, a.dark);
+  const innerT = inner(mode !== 'claro', a.main, a.dark, a.light);
 
   if (mode === 'claro') {
     return {

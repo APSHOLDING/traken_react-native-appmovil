@@ -1,15 +1,16 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
 import {
-  Alert,
   ActivityIndicator,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -96,11 +97,11 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Editar Pasajero</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Editar Pasajero</Text>
             <Text style={styles.topSub}>#{folioDisplay}{iata ? ' · ' + iata : ''}</Text>
           </View>
           <BrandMark />
@@ -108,7 +109,7 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar por nombre"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar por nombre..."
@@ -124,9 +125,7 @@ export default function EditPaxListScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <FlatList
@@ -265,7 +264,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   searchInput: { flex: 1, color: p.text, fontSize: 14 },
   roomHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginBottom: 6, marginHorizontal: 2 },
-  roomBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.accent, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
+  roomBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: p.accentDark, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 4 },
   roomBadgeText: { color: p.onAccent, fontWeight: '900', fontSize: 12 },
   roomHotel: { flex: 1, color: p.text, fontWeight: '800', fontSize: 13 },
   roomCount: { color: p.textMuted, fontSize: 11.5, fontWeight: '700' },
@@ -274,8 +273,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   cardInRoom: { marginLeft: 10 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',

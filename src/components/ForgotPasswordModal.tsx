@@ -1,27 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   Keyboard,
-  Modal,
-  Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import Pressable from './Pressable';
+import BottomSheet from './BottomSheet';
+import Button from './Button';
+import Alert from '../utils/alert';
 import Ionicons from './Ionicons';
+import { useTheme, useThemedStyles } from '../context/ThemeContext';
+import type { ThemeTokens } from '../theme/themes';
 import { forgotPassword } from '../api/client';
 
 type Props = { visible: boolean; initialEmail?: string; onClose: () => void };
 
-const NAVY = '#16214d';
-const NAVY2 = '#243a7a';
-const TEAL = '#20b9b1';
 
 /**
  * "¿Olvidaste tu contraseña?" -- con cuenta maestra (area de IT):
@@ -31,9 +27,8 @@ const TEAL = '#20b9b1';
  * Responsivo y con el teclado: la hoja sube con el teclado y el boton principal siempre queda visible.
  */
 export default function ForgotPasswordModal({ visible, initialEmail = '', onClose }: Props) {
-  const { width, height } = useWindowDimensions();
-  const wide = width > 600; // en pantallas anchas: tarjeta centrada de ancho de celular
-  const [kb, setKb] = useState(0); // alto del teclado (para que la hoja suba y no tape el boton)
+  const p = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [tab, setTab] = useState<'reset' | 'solicitud'>('reset');
   const [email, setEmail] = useState(initialEmail);
   const [nombre, setNombre] = useState('');
@@ -51,20 +46,6 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
       setErr(null);
     }
   }, [visible, initialEmail]);
-
-  useEffect(() => {
-    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates?.height ?? 0));
-    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  // Espacio real disponible: pantalla menos teclado. El contenido se desplaza dentro y el boton queda fijo abajo.
-  const avail = Math.max(280, height - kb);
-  const sheetMax = Math.round(avail * 0.94);
-  const scrollMax = Math.max(120, sheetMax - 250); // 250 = cabecera + boton + margenes
 
   const send = async (fn: () => Promise<{ ok: boolean; message?: string; error?: string }>) => {
     Keyboard.dismiss();
@@ -115,27 +96,7 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
   );
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
-      <Pressable style={[styles.overlay, wide ? styles.overlayWide : null]} onPress={onClose}>
-        <Pressable
-          style={[styles.sheet, wide && styles.sheetWide, { maxHeight: sheetMax, marginBottom: wide ? 0 : kb }]}
-          onPress={() => {}}
-        >
-          <View style={styles.grab} />
-
-          <View style={styles.head}>
-            <View style={styles.headIcon}>
-              <Ionicons name="shield-checkmark" size={22} color={NAVY} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.title}>Recuperar acceso</Text>
-              <Text style={styles.subtitle}>Te ayudamos a volver a entrar</Text>
-            </View>
-            <Pressable onPress={onClose} hitSlop={12} style={styles.closeBtn}>
-              <Ionicons name="close" size={20} color={NAVY} />
-            </Pressable>
-          </View>
-
+    <BottomSheet visible={visible} onClose={onClose} title="Recuperar acceso" subtitle="Te ayudamos a volver a entrar" scroll={false} cerrarAlTocarFuera={false}>
           {done ? (
             <View style={styles.doneBox}>
               <View style={styles.doneCircle}>
@@ -143,17 +104,13 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
               </View>
               <Text style={styles.doneTitle}>¡Listo!</Text>
               <Text style={styles.doneText}>{done}</Text>
-              <Pressable onPress={onClose} style={[styles.btnWrap, { alignSelf: 'stretch' }]}>
-                <LinearGradient colors={[NAVY, NAVY2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.btn}>
-                  <Text style={styles.btnText}>Entendido</Text>
-                </LinearGradient>
-              </Pressable>
+              <Button title="Entendido" onPress={onClose} style={{ alignSelf: 'stretch' }} />
             </View>
           ) : (
             <>
               <View style={styles.seg}>
                 {([['reset', 'Tengo mi correo de Traken'], ['solicitud', 'No tengo cuenta']] as const).map(([k, l]) => (
-                  <Pressable
+                  <Pressable accessibilityState={{ selected: tab === k }}
                     key={k}
                     style={[styles.segBtn, tab === k && styles.segBtnOn]}
                     onPress={() => {
@@ -169,7 +126,7 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
               </View>
 
               <ScrollView
-                style={{ flexGrow: 0, flexShrink: 0, maxHeight: scrollMax }}
+                style={{ flexGrow: 0 }}
                 contentContainerStyle={{ paddingBottom: 6 }}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator={false}
@@ -178,8 +135,8 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
                   <View>
                     <Text style={styles.label}>Tu correo de Traken</Text>
                     <View style={styles.inputWrap}>
-                      <Ionicons name="mail-outline" size={18} color="#64748b" />
-                      <TextInput
+                      <Ionicons name="mail-outline" size={18} color={p.textMuted} />
+                      <TextInput accessibilityLabel="Tu correo de Traken"
                         style={styles.input}
                         value={email}
                         onChangeText={(t) => {
@@ -187,7 +144,7 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
                           setErr(null);
                         }}
                         placeholder="nombre@traken.mx"
-                        placeholderTextColor="#94a3b8"
+                        placeholderTextColor={p.textFaint}
                         autoCapitalize="none"
                         keyboardType="email-address"
                         autoCorrect={false}
@@ -210,23 +167,23 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
                     <Text style={styles.sub}>Si todavía no tienes usuario de Traken, manda estos datos y el área de IT te crea tu acceso.</Text>
                     <Text style={styles.label}>Nombre completo *</Text>
                     <View style={styles.inputWrap}>
-                      <Ionicons name="person-outline" size={18} color="#64748b" />
-                      <TextInput style={styles.input} value={nombre} onChangeText={setNombre} placeholder="Nombre y apellidos" placeholderTextColor="#94a3b8" autoCapitalize="words" />
+                      <Ionicons name="person-outline" size={18} color={p.textMuted} />
+                      <TextInput accessibilityLabel="Nombre completo" style={styles.input} value={nombre} onChangeText={setNombre} placeholder="Nombre y apellidos" placeholderTextColor={p.textFaint} autoCapitalize="words" />
                     </View>
                     <Text style={styles.label}>Estación o área</Text>
                     <View style={styles.inputWrap}>
-                      <Ionicons name="location-outline" size={18} color="#64748b" />
-                      <TextInput style={styles.input} value={estacion} onChangeText={setEstacion} placeholder="Ej. CUN, SJD, Operaciones" placeholderTextColor="#94a3b8" autoCapitalize="characters" />
+                      <Ionicons name="location-outline" size={18} color={p.textMuted} />
+                      <TextInput accessibilityLabel="Estación o área" style={styles.input} value={estacion} onChangeText={setEstacion} placeholder="Ej. CUN, SJD, Operaciones" placeholderTextColor={p.textFaint} autoCapitalize="characters" />
                     </View>
                     <Text style={styles.label}>Nombre de acceso que quieres usar *</Text>
                     <View style={styles.inputWrap}>
-                      <Ionicons name="at-outline" size={18} color="#64748b" />
-                      <TextInput style={styles.input} value={acceso} onChangeText={setAcceso} placeholder="Ej. juan.perez o tu correo" placeholderTextColor="#94a3b8" autoCapitalize="none" autoCorrect={false} />
+                      <Ionicons name="at-outline" size={18} color={p.textMuted} />
+                      <TextInput accessibilityLabel="Nombre de acceso que quieres usar" style={styles.input} value={acceso} onChangeText={setAcceso} placeholder="Ej. juan.perez o tu correo" placeholderTextColor={p.textFaint} autoCapitalize="none" autoCorrect={false} />
                     </View>
                     <Text style={styles.label}>Teléfono / WhatsApp</Text>
                     <View style={styles.inputWrap}>
-                      <Ionicons name="call-outline" size={18} color="#64748b" />
-                      <TextInput style={styles.input} value={telefono} onChangeText={setTelefono} placeholder="Para que IT te contacte" placeholderTextColor="#94a3b8" keyboardType="phone-pad" />
+                      <Ionicons name="call-outline" size={18} color={p.textMuted} />
+                      <TextInput accessibilityLabel="Teléfono / WhatsApp" style={styles.input} value={telefono} onChangeText={setTelefono} placeholder="Para que IT te contacte" placeholderTextColor={p.textFaint} keyboardType="phone-pad" />
                     </View>
                     <View style={[styles.info, { marginTop: 14 }]}>
                       <Text style={styles.infoText}>🔒 Aquí no se pide ninguna contraseña: el área de IT te asignará una y te la dará directamente.</Text>
@@ -236,70 +193,41 @@ export default function ForgotPasswordModal({ visible, initialEmail = '', onClos
               </ScrollView>
 
               {/* Fijo abajo: siempre visible, aunque el contenido se desplace o el teclado este abierto */}
-              {err ? <Text style={styles.err}>⚠ {err}</Text> : null}
-              <Pressable style={[styles.btnWrap, busy && { opacity: 0.6 }]} disabled={busy} onPress={tab === 'reset' ? doReset : doSolicitud}>
-                <LinearGradient colors={[NAVY, NAVY2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.btn}>
-                  {busy ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <>
-                      <Ionicons name={tab === 'reset' ? 'key-outline' : 'paper-plane-outline'} size={18} color="#fff" />
-                      <Text style={styles.btnText}>{tab === 'reset' ? 'Restablecer contraseña' : 'Solicitar acceso'}</Text>
-                    </>
-                  )}
-                </LinearGradient>
-              </Pressable>
+              {err ? <Text style={styles.err} accessibilityRole="alert">{err}</Text> : null}
+              <Button
+                title={tab === 'reset' ? 'Restablecer contraseña' : 'Solicitar acceso'}
+                icon={tab === 'reset' ? 'key-outline' : 'paper-plane-outline'}
+                onPress={tab === 'reset' ? doReset : doSolicitud}
+                loading={busy}
+                style={{ marginTop: 14 }}
+              />
             </>
           )}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    </BottomSheet>
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'flex-end', alignItems: 'stretch' },
-  overlayWide: { justifyContent: 'center', alignItems: 'center' },
-  sheet: {
-    width: '100%',
-    backgroundColor: '#fff',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 20,
-    overflow: 'hidden',
-  },
-  sheetWide: { maxWidth: 480, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
-  grab: { alignSelf: 'center', width: 42, height: 4, borderRadius: 2, backgroundColor: '#cbd5e1', marginBottom: 12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
-  headIcon: { width: 44, height: 44, borderRadius: 14, backgroundColor: '#e8eefc', alignItems: 'center', justifyContent: 'center' },
-  title: { color: NAVY, fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },
-  subtitle: { color: '#64748b', fontSize: 12.5, marginTop: 1 },
-  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#f1f5f9', alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', backgroundColor: '#f1f5f9', borderRadius: 14, padding: 3, marginBottom: 6 },
+const makeStyles = (p: ThemeTokens) => StyleSheet.create({
+  seg: { flexDirection: 'row', backgroundColor: p.cardStrong, borderRadius: 14, padding: 3, marginBottom: 6 },
   segBtn: { flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 4, borderRadius: 11 },
-  segBtnOn: { backgroundColor: NAVY },
-  segText: { color: NAVY, fontWeight: '700', fontSize: 12.5 },
+  segBtnOn: { backgroundColor: p.accentDark },
+  segText: { color: p.text, fontWeight: '700', fontSize: 12.5 },
   segTextOn: { color: '#fff' },
-  sub: { color: '#64748b', fontSize: 13, lineHeight: 19, marginTop: 8 },
-  label: { color: '#64748b', fontSize: 11, fontWeight: '800', marginTop: 14, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
-  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#f1f5f9', borderRadius: 14, height: 50, paddingHorizontal: 14 },
-  input: { flex: 1, color: NAVY, fontSize: 15 },
-  info: { backgroundColor: '#f3f7ff', borderWidth: 1, borderColor: '#d6e2fb', borderRadius: 16, padding: 14, marginTop: 14 },
-  infoTitle: { color: NAVY, fontWeight: '800', fontSize: 13, marginBottom: 8 },
-  infoText: { color: '#1e3a8a', fontSize: 12.5, lineHeight: 19 },
+  sub: { color: p.textMuted, fontSize: 13, lineHeight: 19, marginTop: 8 },
+  label: { color: p.textMuted, fontSize: 11, fontWeight: '800', marginTop: 14, marginBottom: 6, textTransform: 'uppercase', letterSpacing: 0.5 },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: p.cardStrong, borderRadius: 14, height: 50, paddingHorizontal: 14 },
+  input: { flex: 1, color: p.text, fontSize: 15 },
+  info: { backgroundColor: p.accentSoft, borderWidth: 1, borderColor: p.accentBorder, borderRadius: 16, padding: 14, marginTop: 14 },
+  infoTitle: { color: p.text, fontWeight: '800', fontSize: 13, marginBottom: 8 },
+  infoText: { color: p.text, fontSize: 12.5, lineHeight: 19 },
   step: { flexDirection: 'row', gap: 10, marginBottom: 8, alignItems: 'flex-start' },
-  stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: TEAL, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  stepNum: { width: 22, height: 22, borderRadius: 11, backgroundColor: p.accentDark, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   stepNumText: { color: '#fff', fontSize: 12, fontWeight: '800' },
-  stepText: { flex: 1, color: '#1e3a8a', fontSize: 12.5, lineHeight: 18 },
+  stepText: { flex: 1, color: p.text, fontSize: 12.5, lineHeight: 18 },
   bold: { fontWeight: '800' },
-  err: { color: '#b91c1c', fontSize: 12.5, fontWeight: '700', marginTop: 10 },
-  btnWrap: { marginTop: 14 },
-  btn: { flexDirection: 'row', gap: 8, borderRadius: 16, height: 54, alignItems: 'center', justifyContent: 'center' },
-  btnText: { color: '#fff', fontWeight: '800', fontSize: 15.5, letterSpacing: 0.2 },
+  err: { color: p.dangerText, fontSize: 12.5, fontWeight: '700', marginTop: 10 },
   doneBox: { alignItems: 'center', paddingVertical: 8 },
   doneCircle: { width: 66, height: 66, borderRadius: 33, backgroundColor: '#16a34a', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  doneTitle: { color: NAVY, fontSize: 20, fontWeight: '800', marginBottom: 6 },
-  doneText: { color: '#334155', fontSize: 14, textAlign: 'center', lineHeight: 21, paddingHorizontal: 6 },
+  doneTitle: { color: p.text, fontSize: 20, fontWeight: '800', marginBottom: 6 },
+  doneText: { color: p.textMuted, fontSize: 14, textAlign: 'center', lineHeight: 21, paddingHorizontal: 6 },
 });

@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
 import QRCode from 'react-native-qrcode-svg';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -45,11 +47,11 @@ export default function PreregQrDisplayScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>QR de pre-registro</Text>
           </View>
           <BrandMark />
@@ -70,10 +72,7 @@ export default function PreregQrDisplayScreen({ route, navigation }: Props) {
             {url}
           </Text>
 
-          <Pressable style={styles.shareBtn} onPress={compartir}>
-            <Ionicons name="share-outline" size={18} color={p.onAccent} />
-            <Text style={styles.shareBtnText}>Compartir enlace</Text>
-          </Pressable>
+          <Button title="Compartir enlace" icon="share-outline" onPress={compartir} />
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -113,14 +112,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 10,
     marginBottom: 26,
   },
-  shareBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    paddingVertical: 13,
-    paddingHorizontal: 24,
-  },
-  shareBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 14 },
 });

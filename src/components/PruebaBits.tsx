@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
 
 /**
  * Marcas visuales de las O.S. de PRUEBA (las que se marcaron como test): siempre en amarillo y con la leyenda,

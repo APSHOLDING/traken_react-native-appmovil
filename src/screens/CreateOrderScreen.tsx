@@ -2,18 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import BottomSheet from '../components/BottomSheet';
+import Button from '../components/Button';
+import DatePickerSheet from '../components/DatePickerSheet';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -298,6 +300,12 @@ export default function CreateOrderScreen({ navigation }: Props) {
     setEventId(id);
   };
 
+  const cerrarBloqueo = () => {
+    setBlocked(null);
+    setBlockedCode('');
+    setBlockedError('');
+  };
+
   const cancelSc = () => {
     setShowScWarning(false);
     setEventId(null);
@@ -528,12 +536,8 @@ export default function CreateOrderScreen({ navigation }: Props) {
             ) : (
               <Text style={{ color: p.textMuted, textAlign: 'center' }}>Verificando en el servidor…</Text>
             )}
-            <Pressable style={styles.resultBtn} onPress={resetForm}>
-              <Text style={styles.resultBtnText}>Crear otra O.S.</Text>
-            </Pressable>
-            <Pressable style={styles.resultBtnGhost} onPress={() => navigation.navigate('OpenOrders')}>
-              <Text style={styles.resultBtnGhostText}>Ver Órdenes Abiertas</Text>
-            </Pressable>
+            <Button title="Crear otra O.S." onPress={resetForm} />
+            <Button title="Ver Órdenes Abiertas" variant="outline" onPress={() => navigation.navigate('OpenOrders')} />
           </ScrollView>
         </SafeAreaView>
       </LinearGradient>
@@ -545,10 +549,10 @@ export default function CreateOrderScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>Crear O.S.</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>Crear O.S.</Text>
           <BrandMark />
         </View>
 
@@ -558,9 +562,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable style={styles.retryBtn} onPress={loadOptions}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={loadOptions} />
           </View>
         ) : (
           <KeyboardAvoidingView behavior="padding" style={styles.flex}>
@@ -613,7 +615,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
               )}
 
               <FieldLabel text="Número de Vuelo" />
-              <TextInput
+              <TextInput accessibilityLabel="Número de vuelo"
                 value={flight}
                 onChangeText={setFlight}
                 placeholder="# Vuelo"
@@ -661,7 +663,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
                           <View style={styles.hotelRowTop}>
                             <Text style={styles.hotelRowLabel}>Hotel {idx + 1}</Text>
                             {hotelRows.length > 1 && (
-                              <Pressable onPress={() => removeHotelRow(row.key)} hitSlop={8}>
+                              <Pressable accessibilityLabel="Borrar" onPress={() => removeHotelRow(row.key)} hitSlop={8}>
                                 <Ionicons name="close-circle" size={18} color={p.dangerText} />
                               </Pressable>
                             )}
@@ -673,7 +675,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
                             selectedId={row.idHotel}
                             onSelect={(id) => updateHotelRow(row.key, { idHotel: id })}
                           />
-                          <TextInput
+                          <TextInput accessibilityLabel="Disponibilidad (# de cuartos)"
                             value={row.dispo}
                             onChangeText={(v) => updateHotelRow(row.key, { dispo: v })}
                             placeholder="Disponibilidad (# de cuartos)"
@@ -700,14 +702,14 @@ export default function CreateOrderScreen({ navigation }: Props) {
                 <View style={styles.rowTwo}>
                   <View style={{ flex: 1 }}>
                     <FieldLabel text="Fecha Entrada" />
-                    <Pressable style={styles.pickerField} onPress={() => setActivePicker('dateIn')}>
+                    <Pressable accessibilityLabel={`Fecha de entrada: ${formatDateDisplay(dateIn)}`} style={styles.pickerField} onPress={() => setActivePicker('dateIn')}>
                       <Ionicons name="calendar-outline" size={16} color={p.accentText} />
                       <Text style={styles.pickerFieldText}>{formatDateDisplay(dateIn)}</Text>
                     </Pressable>
                   </View>
                   <View style={{ flex: 1 }}>
                     <FieldLabel text="Fecha Salida" />
-                    <Pressable style={styles.pickerField} onPress={() => setActivePicker('dateOut')}>
+                    <Pressable accessibilityLabel={`Fecha de salida: ${formatDateDisplay(dateOut)}`} style={styles.pickerField} onPress={() => setActivePicker('dateOut')}>
                       <Ionicons name="calendar-outline" size={16} color={p.accentText} />
                       <Text style={styles.pickerFieldText}>{formatDateDisplay(dateOut)}</Text>
                     </Pressable>
@@ -718,7 +720,7 @@ export default function CreateOrderScreen({ navigation }: Props) {
                 </Text>
 
                 <FieldLabel text="Hora Pick Up" />
-                <Pressable style={styles.pickerField} onPress={() => setActivePicker('hour')}>
+                <Pressable accessibilityLabel={`Hora: ${hour}`} style={styles.pickerField} onPress={() => setActivePicker('hour')}>
                   <Ionicons name="time-outline" size={16} color={p.accentText} />
                   <Text style={styles.pickerFieldText}>{hour} hrs.</Text>
                 </Pressable>
@@ -731,111 +733,77 @@ export default function CreateOrderScreen({ navigation }: Props) {
                 </View>
               )}
 
-              <Pressable
-                style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
+              <Button
+                title="CREAR"
+                icon="checkmark-circle"
                 onPress={handleSubmit}
                 disabled={!canSubmit}
-              >
-                {isSaving ? (
-                  <ActivityIndicator color={p.onAccent} />
-                ) : (
-                  <>
-                    <Ionicons name="checkmark-circle" size={20} color={p.onAccent} />
-                    <Text style={styles.submitText}>CREAR</Text>
-                  </>
-                )}
-              </Pressable>
+                loading={isSaving}
+                style={{ marginTop: 10 }}
+              />
             </ScrollView>
           </KeyboardAvoidingView>
         )}
       </SafeAreaView>
 
       {/* Modal: advertencia Servicio de Cortesía */}
-      <Modal visible={showScWarning} transparent animationType="fade" onRequestClose={cancelSc}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={[styles.modalHeader, { backgroundColor: '#92400e' }]}>
-              <Text style={styles.modalHeaderIcon}>⚠️</Text>
-              <Text style={styles.modalHeaderTitle}>Servicio de Cortesía</Text>
-              <Text style={styles.modalHeaderSub}>Registro fuera del período establecido</Text>
-            </View>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalText}>
-                Estás registrando esta O.S. como <Text style={{ fontWeight: '800' }}>Servicio de Cortesía (SC)</Text>, lo
-                que indica que el servicio fue prestado fuera del período permitido de registro normal.
-              </Text>
-              <View style={styles.modalNote}>
-                <Text style={styles.modalNoteText}>
-                  Al confirmar, la O.S. se creará y se enviará automáticamente una notificación a Calidad y Gerencia
-                  para su validación o cancelación.
-                </Text>
-              </View>
-              <View style={styles.modalActions}>
-                <Pressable style={styles.modalBtnGhost} onPress={cancelSc}>
-                  <Text style={styles.modalBtnGhostText}>Cancelar</Text>
-                </Pressable>
-                <Pressable style={styles.modalBtnWarn} onPress={confirmSc}>
-                  <Text style={styles.modalBtnWarnText}>Sí, registrar de todas formas</Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
+      <BottomSheet
+        visible={showScWarning}
+        onClose={cancelSc}
+        title="Servicio de Cortesía"
+        subtitle="Registro fuera del período establecido"
+        cerrarAlTocarFuera={false}
+      >
+        <Text style={styles.modalText}>
+          Estás registrando esta O.S. como <Text style={{ fontWeight: '800' }}>Servicio de Cortesía (SC)</Text>, lo que
+          indica que el servicio fue prestado fuera del período permitido de registro normal.
+        </Text>
+        <View style={styles.modalNote}>
+          <Text style={styles.modalNoteText}>
+            Al confirmar, la O.S. se creará y se enviará automáticamente una notificación a Calidad y Gerencia para su
+            validación o cancelación.
+          </Text>
         </View>
-      </Modal>
+        <Button title="Sí, registrar de todas formas" onPress={confirmSc} />
+        <Button title="Cancelar" variant="neutral" onPress={cancelSc} />
+      </BottomSheet>
 
       {/* Modal: fecha bloqueada (fuera de periodo) */}
-      <Modal visible={!!blocked} transparent animationType="fade" onRequestClose={() => setBlocked(null)}>
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={[styles.modalHeader, { backgroundColor: '#b91c1c' }]}>
-              <Text style={styles.modalHeaderIcon}>🚫</Text>
-              <Text style={styles.modalHeaderTitle}>No se puede crear la O.S.</Text>
-              <Text style={styles.modalHeaderSub}>Fecha fuera del período permitido</Text>
-            </View>
-            <View style={styles.modalBody}>
-              <Text style={styles.modalText}>
-                La {blocked?.label} ({blocked?.date}) pertenece a un mes que ya no está habilitado para registrar
-                Órdenes de Servicio.
-              </Text>
-              <View style={[styles.modalNote, { backgroundColor: '#fef2f2', borderLeftColor: '#ef4444' }]}>
-                <Text style={[styles.modalNoteText, { color: '#7f1d1d' }]}>
-                  Regla de cierre mensual: día 1 del mes se permiten O.S. del mes anterior. Del día 2 en adelante,
-                  solo mes actual o futuro.
-                </Text>
-              </View>
-              <Text style={styles.modalLabel}>¿Tienes autorización especial? Ingresa el código de verificación:</Text>
-              <TextInput
-                value={blockedCode}
-                onChangeText={setBlockedCode}
-                placeholder="Código de verificación"
-                placeholderTextColor={p.placeholder}
-                secureTextEntry
-                style={styles.modalInput}
-              />
-              {!!blockedError && <Text style={styles.modalError}>{blockedError}</Text>}
-              <View style={styles.modalActions}>
-                <Pressable
-                  style={styles.modalBtnGhost}
-                  onPress={() => {
-                    setBlocked(null);
-                    setBlockedCode('');
-                    setBlockedError('');
-                  }}
-                >
-                  <Text style={styles.modalBtnGhostText}>Cancelar</Text>
-                </Pressable>
-                <Pressable style={styles.modalBtnDark} onPress={handleSubmitWithCode} disabled={isVerifyingCode}>
-                  {isVerifyingCode ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.modalBtnDarkText}>Continuar con código</Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          </View>
+      <BottomSheet
+        visible={!!blocked}
+        onClose={cerrarBloqueo}
+        title="No se puede crear la O.S."
+        subtitle="Fecha fuera del período permitido"
+        cerrarAlTocarFuera={false}
+      >
+        <Text style={styles.modalText}>
+          La {blocked?.label} ({blocked?.date}) pertenece a un mes que ya no está habilitado para registrar Órdenes de
+          Servicio.
+        </Text>
+        <View style={[styles.modalNote, { backgroundColor: p.dangerSoft, borderLeftColor: p.danger }]}>
+          <Text style={[styles.modalNoteText, { color: p.dangerText }]}>
+            Regla de cierre mensual: día 1 del mes se permiten O.S. del mes anterior. Del día 2 en adelante, solo mes
+            actual o futuro.
+          </Text>
         </View>
-      </Modal>
+        <Text style={styles.modalLabel}>¿Tienes autorización especial? Ingresa el código de verificación:</Text>
+        <TextInput
+          accessibilityLabel="Código de verificación"
+          value={blockedCode}
+          onChangeText={setBlockedCode}
+          placeholder="Código de verificación"
+          placeholderTextColor={p.placeholder}
+          secureTextEntry
+          style={styles.modalInput}
+        />
+        {!!blockedError && (
+          <Text style={styles.modalError} accessibilityRole="alert">
+            {blockedError}
+          </Text>
+        )}
+        <Button title="Continuar con código" onPress={handleSubmitWithCode} loading={isVerifyingCode} />
+        <Button title="Cancelar" variant="neutral" onPress={cerrarBloqueo} />
+      </BottomSheet>
 
       {/* Selector nativo de fecha/hora (el mismo picker del sistema operativo,
           en vez de escribir "YYYY-MM-DD" a mano -- mas intuitivo y sin
@@ -851,24 +819,13 @@ export default function CreateOrderScreen({ navigation }: Props) {
         />
       )}
       {Platform.OS === 'ios' && (
-        <Modal visible={!!activePicker} transparent animationType="slide" onRequestClose={() => setActivePicker(null)}>
-          <View style={styles.iosPickerOverlay}>
-            <View style={styles.iosPickerSheet}>
-              <Pressable style={styles.iosPickerDone} onPress={() => setActivePicker(null)}>
-                <Text style={styles.iosPickerDoneText}>Listo</Text>
-              </Pressable>
-              {activePicker && (
-                <DateTimePicker
-                  value={activePicker === 'hour' ? parseHHmm(hour) : parseISODate(activePicker === 'dateIn' ? dateIn : dateOut)}
-                  mode={activePicker === 'hour' ? 'time' : 'date'}
-                  is24Hour
-                  display="spinner"
-                  onChange={handlePickerChange}
-                />
-              )}
-            </View>
-          </View>
-        </Modal>
+        <DatePickerSheet
+          visible={!!activePicker}
+          mode={activePicker === 'hour' ? 'time' : 'date'}
+          value={activePicker === 'hour' ? parseHHmm(hour) : parseISODate(activePicker === 'dateIn' ? dateIn : dateOut)}
+          onChange={handlePickerChange}
+          onClose={() => setActivePicker(null)}
+        />
       )}
     </LinearGradient>
   );
@@ -892,7 +849,7 @@ function SectionCard({
         <View style={styles.sectionIcon}>
           <Ionicons name={icon} size={16} color={p.accentText} />
         </View>
-        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
       </View>
       {children}
     </View>
@@ -962,8 +919,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   rowTwo: { flexDirection: 'row', gap: 10 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1022,10 +977,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     height: 46,
   },
   pickerFieldText: { color: p.text, fontSize: 14, fontWeight: '700' },
-  iosPickerOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: p.overlay },
-  iosPickerSheet: { backgroundColor: '#fff', borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingBottom: 20 },
-  iosPickerDone: { alignItems: 'flex-end', paddingHorizontal: 18, paddingVertical: 12 },
-  iosPickerDoneText: { color: p.accentText, fontWeight: '800', fontSize: 15 },
   hotelRow: {
     backgroundColor: p.card,
     borderWidth: 1,
@@ -1039,23 +990,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   hotelRowLabel: { color: p.textMuted, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
   addHotelBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2, marginBottom: 6 },
   addHotelText: { color: p.accentText, fontWeight: '700', fontSize: 12.5 },
-  submitBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 56,
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    shadowColor: p.accentDark,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitText: { color: p.onAccent, fontWeight: '900', fontSize: 15, letterSpacing: 0.5 },
 
   resultWrap: { flexGrow: 1, padding: 20, justifyContent: 'center', gap: 14 },
   detCard: {
@@ -1093,52 +1027,21 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   resultIcon: { fontSize: 34 },
   resultCode: { color: p.text, fontSize: 20, fontWeight: '900', letterSpacing: 0.5 },
   resultText: { color: p.textMuted, fontSize: 13, textAlign: 'center', lineHeight: 19 },
-  resultBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resultBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 14.5 },
-  resultBtnGhost: {
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    borderRadius: radii.button,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  resultBtnGhostText: { color: p.text, fontWeight: '700', fontSize: 13.5 },
-
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.72)', alignItems: 'center', justifyContent: 'center', padding: 16 },
-  modalCard: { backgroundColor: '#fff', borderRadius: 18, width: '100%', maxWidth: 420, overflow: 'hidden' },
-  modalHeader: { padding: 22, alignItems: 'center' },
-  modalHeaderIcon: { fontSize: 34 },
-  modalHeaderTitle: { color: '#fff', fontSize: 16, fontWeight: '900', marginTop: 8, textAlign: 'center' },
-  modalHeaderSub: { color: 'rgba(255,255,255,0.8)', fontSize: 11.5, marginTop: 3 },
-  modalBody: { padding: 20 },
-  modalText: { color: '#1e293b', fontSize: 13.5, lineHeight: 20, marginBottom: 14 },
-  modalNote: { backgroundColor: '#fffbeb', borderLeftWidth: 4, borderLeftColor: '#f59e0b', borderRadius: 8, padding: 12, marginBottom: 16 },
-  modalNoteText: { color: '#92400e', fontSize: 11.5, lineHeight: 17 },
-  modalLabel: { color: '#334155', fontSize: 12, fontWeight: '700', marginBottom: 6 },
+  modalText: { color: p.text, fontSize: 13.5, lineHeight: 20, marginBottom: 14 },
+  modalNote: { backgroundColor: p.warnSoft, borderLeftWidth: 4, borderLeftColor: p.warn, borderRadius: 8, padding: 12, marginBottom: 16 },
+  modalNoteText: { color: p.warnText, fontSize: 11.5, lineHeight: 17 },
+  modalLabel: { color: p.text, fontSize: 12, fontWeight: '700', marginBottom: 6 },
   modalInput: {
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: p.inputBorder,
     borderRadius: 10,
     paddingHorizontal: 14,
     height: 46,
     fontSize: 14,
-    color: '#0f172a',
+    color: p.text,
+    backgroundColor: p.inputBg,
   },
-  modalError: { color: '#dc2626', fontSize: 11.5, fontWeight: '700', marginTop: 6 },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
-  modalBtnGhost: { flex: 1, backgroundColor: '#f1f5f9', borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
-  modalBtnGhostText: { color: '#475569', fontWeight: '700', fontSize: 12.5 },
-  modalBtnWarn: { flex: 2, backgroundColor: '#d97706', borderRadius: 10, paddingVertical: 13, alignItems: 'center' },
-  modalBtnWarnText: { color: '#fff', fontWeight: '700', fontSize: 12.5 },
-  modalBtnDark: { flex: 2, backgroundColor: '#0f172a', borderRadius: 10, paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
-  modalBtnDarkText: { color: '#fff', fontWeight: '700', fontSize: 12.5 },
+  modalError: { color: p.dangerText, fontSize: 11.5, fontWeight: '700', marginTop: 6 },
 });
 
 type ResumenOS = {

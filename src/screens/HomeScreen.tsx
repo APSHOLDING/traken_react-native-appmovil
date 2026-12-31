@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
@@ -471,7 +473,7 @@ export default function HomeScreen({ navigation }: Props) {
         <Image source={require('../../assets/logo-traken.png')} style={styles.brandLogo} resizeMode="contain" />
       </View>
       <View style={styles.topActions}>
-        <Pressable
+        <Pressable accessibilityLabel="Notificaciones"
           style={[styles.iconBtn, btnStyle]}
           onPress={() => navigation.navigate('Notifications')}
           hitSlop={8}
@@ -480,10 +482,10 @@ export default function HomeScreen({ navigation }: Props) {
           <Ionicons name="notifications-outline" size={20} color={btnIcon} />
           {hasUnreadNotifs && <View style={[styles.unreadDot, { borderColor: lightBar ? t.cardStrong : colors.navy }]} />}
         </Pressable>
-        <Pressable style={[styles.iconBtn, btnStyle]} onPress={() => setShowTheme(true)} hitSlop={8} android_ripple={ripple}>
+        <Pressable accessibilityLabel="Personalizar apariencia" style={[styles.iconBtn, btnStyle]} onPress={() => setShowTheme(true)} hitSlop={8} android_ripple={ripple}>
           <Ionicons name="color-palette-outline" size={20} color={btnIcon} />
         </Pressable>
-        <Pressable
+        <Pressable accessibilityLabel="Cerrar sesión"
           style={[styles.iconBtn, btnStyle]}
           onPress={() =>
             Alert.alert('Cerrar sesión', '¿Salir de Traken? Tendrás que escribir tu contraseña.', [

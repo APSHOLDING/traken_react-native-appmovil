@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
-import { Image, Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Share, StyleSheet, Text, View } from 'react-native';
+import BottomSheet from './BottomSheet';
+import Button from './Button';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
 
@@ -33,9 +35,8 @@ export default function QrEncuestaModal({ visible, onClose, folioDisplay, iata }
   };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={styles.card}>
+    <BottomSheet visible={visible} onClose={onClose} title="Encuesta de satisfacción" subtitle={`Folio ${folioDisplay}`}>
+      <View style={styles.contenido}>
           <View style={styles.brandRow}>
             <Text style={styles.brandAps}>APS</Text>
             <Text style={styles.brandTri}>▶</Text>
@@ -44,7 +45,7 @@ export default function QrEncuestaModal({ visible, onClose, folioDisplay, iata }
           <Text style={styles.tag}>WE ARE INNOVATION</Text>
 
           <View style={styles.qrWrap}>
-            <Image source={{ uri: qrImageUrl }} style={styles.qrImg} resizeMode="contain" />
+            <Image accessibilityLabel="Código QR de la encuesta de satisfacción" source={{ uri: qrImageUrl }} style={styles.qrImg} resizeMode="contain" />
             <View style={styles.qrBadge}>
               <Text style={styles.qrBadgeText}>APS</Text>
             </View>
@@ -58,34 +59,14 @@ export default function QrEncuestaModal({ visible, onClose, folioDisplay, iata }
           <View style={styles.linkBox}>
             <Text style={styles.linkText} numberOfLines={2}>{encuestaUrl}</Text>
           </View>
-
-          <View style={styles.acts}>
-            <Pressable style={[styles.btn, styles.btnGhost]} onPress={onClose}>
-              <Text style={styles.btnGhostText}>Cerrar</Text>
-            </Pressable>
-            <Pressable style={[styles.btn, styles.btnShare]} onPress={handleShare}>
-              <Text style={styles.btnShareText}>Compartir</Text>
-            </Pressable>
-          </View>
-        </View>
       </View>
-    </Modal>
+      <Button title="Compartir" icon="share-outline" onPress={handleShare} />
+    </BottomSheet>
   );
 }
 
 const makeStyles = (p: ThemeTokens) => StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: p.overlay, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  card: {
-    backgroundColor: p.modalBg,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    borderRadius: 20,
-    padding: 22,
-    paddingTop: 26,
-    width: '100%',
-    maxWidth: 360,
-    alignItems: 'center',
-  },
+  contenido: { alignItems: 'center' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   brandAps: { fontSize: 24, fontWeight: '900', color: p.text, letterSpacing: -0.5 },
   brandTri: { color: p.accentText, fontSize: 15 },
@@ -123,10 +104,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     width: '100%',
   },
   linkText: { fontSize: 10.5, color: p.textMuted, textAlign: 'center' },
-  acts: { flexDirection: 'row', gap: 10, marginTop: 18, width: '100%' },
-  btn: { flex: 1, borderRadius: 10, paddingVertical: 11, alignItems: 'center' },
-  btnGhost: { backgroundColor: p.cardStrong },
-  btnGhostText: { color: p.text, fontWeight: '700', fontSize: 13.5 },
-  btnShare: { backgroundColor: p.accent },
-  btnShareText: { color: p.onAccent, fontWeight: '800', fontSize: 13.5 },
 });

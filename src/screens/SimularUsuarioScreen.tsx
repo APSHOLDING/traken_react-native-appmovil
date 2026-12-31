@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -74,11 +77,11 @@ export default function SimularUsuarioScreen({ navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Entrar como</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Entrar como</Text>
             <Text style={styles.topSub}>Ver la app como otra persona</Text>
           </View>
           <View style={{ width: 40 }} />
@@ -86,7 +89,7 @@ export default function SimularUsuarioScreen({ navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Buscar nombre o correo"
             value={query}
             onChangeText={setQuery}
             placeholder="Buscar nombre o correo..."
@@ -101,9 +104,7 @@ export default function SimularUsuarioScreen({ navigation }: Props) {
         ) : error ? (
           <View style={styles.errorBox}>
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <FlatList
@@ -147,6 +148,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   empty: { color: p.textMuted, textAlign: 'center', marginTop: 24 },
   errorBox: { margin: 14, padding: 14, borderRadius: 12, backgroundColor: p.surface, borderWidth: 1, borderColor: p.surfaceBorder, alignItems: 'center', gap: 10 },
   errorText: { color: p.text, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 9, paddingHorizontal: 14, paddingVertical: 8 },
-  retryText: { color: '#fff', fontWeight: '800' },
 });

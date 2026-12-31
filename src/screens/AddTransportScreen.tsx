@@ -2,16 +2,17 @@ import React, { useState } from 'react';
 import Loading from '../components/Loading';
 import {
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -212,11 +213,11 @@ export default function AddTransportScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Transporte de {isArrival ? 'Llegada' : 'Salida'}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Transporte de {isArrival ? 'Llegada' : 'Salida'}</Text>
             <Text style={styles.topSub}>#{folioDisplay}{iata ? ' · ' + iata : ''}</Text>
           </View>
           <BrandMark />
@@ -228,9 +229,7 @@ export default function AddTransportScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{loadError}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <KeyboardAvoidingView behavior="padding" style={styles.flex}>
@@ -257,14 +256,14 @@ export default function AddTransportScreen({ route, navigation }: Props) {
                           {row.transport_name} · {row.unit_name.trim()} · {row.quantity} unidad(es) · {row.pax} pax
                         </Text>
                       </View>
-                      <Pressable
+                      <Pressable accessibilityLabel="Editar" hitSlop={8}
                         style={styles.rowCardBtn}
                         onPress={() => handleEdit(row)}
                         disabled={deletingId === row.id}
                       >
                         <Ionicons name="pencil-outline" size={16} color={p.accentText} />
                       </Pressable>
-                      <Pressable
+                      <Pressable accessibilityLabel="Eliminar" hitSlop={8}
                         style={styles.rowCardBtn}
                         onPress={() => handleDelete(row)}
                         disabled={deletingId === row.id}
@@ -328,8 +327,7 @@ export default function AddTransportScreen({ route, navigation }: Props) {
               <View style={styles.row2}>
                 <View style={styles.row2Item}>
                   <FieldLabel text="Cantidad de unidades" />
-                  <TextInput
-                    value={quantity}
+                  <TextInput accessibilityLabel="Cantidad de unidades" value={quantity}
                     onChangeText={setQuantity}
                     keyboardType="number-pad"
                     style={styles.input}
@@ -337,8 +335,7 @@ export default function AddTransportScreen({ route, navigation }: Props) {
                 </View>
                 <View style={styles.row2Item}>
                   <FieldLabel text="Pax" />
-                  <TextInput
-                    value={pax}
+                  <TextInput accessibilityLabel="Pax" value={pax}
                     onChangeText={setPax}
                     keyboardType="number-pad"
                     style={styles.input}
@@ -346,15 +343,12 @@ export default function AddTransportScreen({ route, navigation }: Props) {
                 </View>
               </View>
 
-              <Pressable
-                style={[styles.submitBtn, !canSubmit && styles.submitBtnDisabled]}
+              <Button
+                title={isSaving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar Transporte'}
                 onPress={handleSubmit}
                 disabled={!canSubmit}
-              >
-                <Text style={styles.submitText}>
-                  {isSaving ? 'Guardando...' : editingId ? 'Guardar cambios' : 'Guardar Transporte'}
-                </Text>
-              </Pressable>
+                style={{ marginTop: 26 }}
+              />
             </ScrollView>
           </KeyboardAvoidingView>
         )}
@@ -385,8 +379,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -422,16 +414,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   row2: { flexDirection: 'row', gap: 12 },
   row2Item: { flex: 1 },
-  submitBtn: {
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    height: 52,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 26,
-  },
-  submitBtnDisabled: { opacity: 0.5 },
-  submitText: { color: p.onAccent, fontWeight: '800', fontSize: 15 },
   rowCard: {
     flexDirection: 'row',
     alignItems: 'center',

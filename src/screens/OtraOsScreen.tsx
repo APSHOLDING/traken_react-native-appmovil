@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import BottomSheet from '../components/BottomSheet';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -116,11 +120,11 @@ export default function OtraOsScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>Mover pasajero de otra O.S.</Text>
           </View>
           <BrandMark />
@@ -135,7 +139,7 @@ export default function OtraOsScreen({ route, navigation }: Props) {
 
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={16} color={p.textMuted} />
-          <TextInput
+          <TextInput accessibilityLabel="Nombre o folio"
             value={query}
             onChangeText={setQuery}
             placeholder="Nombre o folio..."
@@ -186,49 +190,32 @@ export default function OtraOsScreen({ route, navigation }: Props) {
           }}
         />
 
-        <Modal visible={!!pendingItem} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, p.shadowCard]}>
-              <Text style={styles.modalTitle}>Confirmar movimiento</Text>
-              <Text style={styles.modalText}>
-                Código de 6 dígitos enviado a Santiago para mover a {pendingItem?.nombre} desde la O.S. {pendingItem?.os}{' '}
-                hasta aquí.
-              </Text>
-              <TextInput
-                value={codigo}
-                onChangeText={(t) => setCodigo(t.replace(/[^0-9]/g, '').slice(0, 6))}
-                placeholder="000000"
-                placeholderTextColor={p.placeholder}
-                style={styles.modalInput}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              <View style={styles.modalActions}>
-                <Pressable
-                  style={styles.modalCancelBtn}
-                  onPress={() => {
-                    setSolId(null);
-                    setPendingItem(null);
-                  }}
-                  disabled={isConfirming}
-                >
-                  <Text style={styles.modalCancelText}>Cancelar</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.modalConfirmBtn, codigo.trim().length < 6 && styles.modalConfirmBtnDisabled]}
-                  onPress={handleConfirmar}
-                  disabled={codigo.trim().length < 6 || isConfirming}
-                >
-                  {isConfirming ? (
-                    <ActivityIndicator color={p.onAccent} size="small" />
-                  ) : (
-                    <Text style={styles.modalConfirmText}>Confirmar</Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        <BottomSheet
+          visible={!!pendingItem}
+          onClose={() => {
+            if (isConfirming) return;
+            setSolId(null);
+            setPendingItem(null);
+          }}
+          title="Confirmar movimiento"
+          cerrarAlTocarFuera={false}
+        >
+          <Text style={styles.modalText}>
+            Código de 6 dígitos enviado a Santiago para mover a {pendingItem?.nombre} desde la O.S. {pendingItem?.os} hasta
+            aquí.
+          </Text>
+          <TextInput
+            accessibilityLabel="Código de 6 dígitos"
+            value={codigo}
+            onChangeText={(t) => setCodigo(t.replace(/[^0-9]/g, '').slice(0, 6))}
+            placeholder="000000"
+            placeholderTextColor={p.placeholder}
+            style={styles.modalInput}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
+          <Button title="Confirmar" onPress={handleConfirmar} disabled={codigo.trim().length < 6} loading={isConfirming} />
+        </BottomSheet>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -286,29 +273,12 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   cardSub: { color: p.textMuted, fontSize: 11.5, marginTop: 3 },
   pedirBtn: {
     marginTop: 10,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: radii.button,
     paddingVertical: 10,
     alignItems: 'center',
   },
   pedirBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 12.5 },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: p.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: p.modalBg,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    padding: 20,
-  },
-  modalTitle: { color: p.text, fontSize: 15, fontWeight: '800', marginBottom: 8 },
   modalText: { color: p.textMuted, fontSize: 12.5, lineHeight: 18, marginBottom: 14 },
   modalInput: {
     backgroundColor: p.inputBg,
@@ -324,16 +294,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-  modalActions: { flexDirection: 'row', gap: 10 },
-  modalCancelBtn: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  modalCancelText: { color: p.textMuted, fontWeight: '700', fontSize: 13 },
-  modalConfirmBtn: {
-    flex: 1,
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  modalConfirmBtnDisabled: { opacity: 0.5 },
-  modalConfirmText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
 });

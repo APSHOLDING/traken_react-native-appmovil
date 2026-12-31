@@ -1,9 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
+import BottomSheet from './BottomSheet';
+import Button from './Button';
+import Alert from '../utils/alert';
 import Ionicons from '../components/Ionicons';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, radii, shadow } from '../theme/colors';
+import { shadow } from '../theme/colors';
 import {
   clearJustSynced,
   discardOutboxItem,
@@ -16,6 +20,8 @@ import {
   subscribeOutbox,
 } from '../utils/outbox';
 import { getReceipts, hhmmss, onOpenReceipts, onReceiptsChange, Receipt } from '../utils/receipts';
+import { useThemedStyles } from '../context/ThemeContext';
+import type { ThemeTokens } from '../theme/themes';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -25,6 +31,7 @@ import { useAuth } from '../context/AuthContext';
  * reintenta solo al volver la conexion.
  */
 export default function PendingSyncBanner() {
+  const styles = useThemedStyles(makeStyles);
   const insets = useSafeAreaInsets();
   const net = useNetInfo();
   const offline = net.isConnected === false || net.isInternetReachable === false;
@@ -100,21 +107,13 @@ export default function PendingSyncBanner() {
       </View>
       )}
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <View style={styles.overlay}>
-          <View style={styles.sheet}>
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>Envíos</Text>
-              <Pressable onPress={() => setOpen(false)} hitSlop={10}>
-                <Ionicons name="close" size={22} color={colors.navy} />
-              </Pressable>
-            </View>
-            <Text style={styles.sheetSub}>
-              Se guardaron en este teléfono con la hora en que los hiciste. Se envían solos, en orden, y nunca se
-              repiten.
-            </Text>
-
-            <ScrollView style={{ maxHeight: 380 }}>
+      <BottomSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        title="Envíos"
+        subtitle="Se guardaron en este teléfono con la hora en que los hiciste. Se envían solos, en orden, y nunca se repiten."
+      >
+            <View>
               {items.length === 0 ? (
                 <Text style={styles.empty}>No hay nada pendiente de enviar. ✓</Text>
               ) : (
@@ -129,31 +128,30 @@ export default function PendingSyncBanner() {
                       <>
                         <Text style={styles.itemError}>{it.lastError ?? 'El servidor no aceptó la operación.'}</Text>
                         <View style={styles.itemActions}>
-                          <Pressable style={styles.btnPrimary} onPress={() => retryOutboxItem(it.id)}>
-                            <Text style={styles.btnPrimaryText}>Reintentar</Text>
-                          </Pressable>
-                          <Pressable
-                            style={styles.btnGhost}
+                          <Button title="Reintentar" chico enFila onPress={() => retryOutboxItem(it.id)} />
+                          <Button
+                            title="Descartar"
+                            variant="danger"
+                            chico
+                            enFila
                             onPress={() =>
                               Alert.alert('Descartar', 'Esta acción NO se enviará y se perderá. ¿Descartarla?', [
                                 { text: 'Cancelar', style: 'cancel' },
                                 { text: 'Descartar', style: 'destructive', onPress: () => discardOutboxItem(it.id) },
                               ])
                             }
-                          >
-                            <Text style={styles.btnGhostText}>Descartar</Text>
-                          </Pressable>
+                          />
                         </View>
                       </>
                     )}
                   </View>
                 ))
               )}
-            </ScrollView>
+            </View>
 
             <Text style={[styles.sheetTitle, { fontSize: 14, marginTop: 14 }]}>✓ Enviados (comprobantes)</Text>
             <Text style={styles.sheetSub}>Lo que el servidor sí recibió, con la hora en que lo capturaste y la hora en que se subió.</Text>
-            <ScrollView style={{ maxHeight: 240 }}>
+            <View>
               {receipts.length === 0 ? (
                 <Text style={styles.empty}>Aquí aparecerán tus envíos confirmados.</Text>
               ) : (
@@ -169,21 +167,16 @@ export default function PendingSyncBanner() {
                   </View>
                 ))
               )}
-            </ScrollView>
-
+            </View>
             {summary.pending > 0 && (
-              <Pressable style={[styles.btnPrimary, { marginTop: 12, alignSelf: 'stretch', alignItems: 'center' }]} onPress={() => processOutbox()}>
-                <Text style={styles.btnPrimaryText}>{summary.syncing ? 'Enviando…' : 'Enviar ahora'}</Text>
-              </Pressable>
+              <Button title="Enviar ahora" onPress={() => processOutbox()} loading={summary.syncing} />
             )}
-          </View>
-        </View>
-      </Modal>
+      </BottomSheet>
     </>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   wrap: { position: 'absolute', left: 12, right: 12, zIndex: 998, alignItems: 'center' },
   pill: {
     flexDirection: 'row',
@@ -197,20 +190,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   pillText: { color: '#fff', fontSize: 12.5, fontWeight: '700' },
-  overlay: { flex: 1, backgroundColor: 'rgba(15,23,42,0.55)', justifyContent: 'center', padding: 20 },
-  sheet: { backgroundColor: '#fff', borderRadius: radii.card, padding: 18 },
-  sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  sheetTitle: { color: colors.navy, fontSize: 17, fontWeight: '800' },
-  sheetSub: { color: '#64748b', fontSize: 12.5, marginTop: 6, marginBottom: 12 },
-  empty: { color: '#64748b', fontSize: 13, textAlign: 'center', paddingVertical: 24 },
-  item: { backgroundColor: '#f1f5f9', borderRadius: 12, padding: 12, marginBottom: 8 },
-  itemFailed: { backgroundColor: '#fef2f2', borderWidth: 1, borderColor: '#fecaca' },
-  itemLabel: { color: colors.navy, fontSize: 13.5, fontWeight: '700' },
-  itemMeta: { color: '#64748b', fontSize: 11.5, marginTop: 3 },
-  itemError: { color: '#b91c1c', fontSize: 12, marginTop: 6 },
+  sheetTitle: { color: p.text, fontSize: 17, fontWeight: '800' },
+  sheetSub: { color: p.textMuted, fontSize: 12.5, marginTop: 6, marginBottom: 12 },
+  empty: { color: p.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 24 },
+  item: { backgroundColor: p.cardStrong, borderRadius: 12, padding: 12, marginBottom: 8 },
+  itemFailed: { backgroundColor: p.dangerSoft, borderWidth: 1, borderColor: p.dangerBorder },
+  itemLabel: { color: p.text, fontSize: 13.5, fontWeight: '700' },
+  itemMeta: { color: p.textMuted, fontSize: 11.5, marginTop: 3 },
+  itemError: { color: p.dangerText, fontSize: 12, marginTop: 6 },
   itemActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  btnPrimary: { backgroundColor: colors.navy, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 16 },
-  btnPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  btnGhost: { borderRadius: 10, paddingVertical: 9, paddingHorizontal: 16, borderWidth: 1, borderColor: '#cbd5e1' },
-  btnGhostText: { color: '#475569', fontWeight: '700', fontSize: 13 },
 });

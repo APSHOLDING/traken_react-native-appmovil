@@ -1,16 +1,16 @@
 import React, { useCallback, useState } from 'react';
 import Loading from '../components/Loading';
 import {
-  ActivityIndicator,
-  Alert,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -156,10 +156,10 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>Reporte #{folioDisplay}</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>Reporte #{folioDisplay}</Text>
           <BrandMark />
         </View>
 
@@ -169,9 +169,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error ?? 'No se pudo cargar.'}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content}>
@@ -187,7 +185,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
 
             <View style={styles.mailBox}>
               <Text style={styles.mailLabel}>Enviar reporte por correo</Text>
-              <TextInput
+              <TextInput accessibilityLabel="Enviar reporte por correo"
                 value={email}
                 onChangeText={setEmail}
                 placeholder="correo@ejemplo.com"
@@ -225,51 +223,41 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
             />
 
             <View style={[styles.card, p.shadowCard, { marginTop: 4 }]}>
-              <Text style={styles.cardTitle}>Lista PARA FIRMAR</Text>
+              <Text accessibilityRole="header" style={styles.cardTitle}>Lista PARA FIRMAR</Text>
               <Text style={styles.mailHint}>
                 El mismo reporte con una columna roja "FIRMA PAX", para que el hotel lo imprima y los pasajeros firmen.
               </Text>
               {!firma ? (
-                <Pressable
-                  style={[styles.actionBtn, styles.downloadBtn, { marginTop: 10 }]}
+                <Button
+                  title="Preparar lista para firmar"
+                  icon="create-outline"
+                  chico
                   onPress={handleLoadFirma}
-                  disabled={firmaLoading}
-                >
-                  {firmaLoading ? (
-                    <ActivityIndicator color="#fff" size="small" />
-                  ) : (
-                    <>
-                      <Ionicons name="create-outline" size={15} color="#fff" />
-                      <Text style={styles.actionBtnText}>Preparar lista para firmar</Text>
-                    </>
-                  )}
-                </Pressable>
+                  loading={firmaLoading}
+                  style={{ flex: 1, marginTop: 10 }}
+                />
               ) : (
                 <View style={{ marginTop: 10, gap: 8 }}>
                   {(firma.hotels ?? []).map((h) => (
-                    <Pressable
-                      key={h.id_hotel}
-                      style={[styles.actionBtn, styles.downloadBtn]}
+                    <Button key={h.id_hotel}
+                      variant="outline"
+                      title={downloadingKey === 'f' + h.id_hotel ? 'Descargando…' : `${h.name} (${h.total_pax} pax)`}
+                      icon="download-outline"
+                      chico
                       onPress={() => handleDownload(h.id_hotel, h.name, h.download_path, true)}
                       disabled={downloadingKey === 'f' + h.id_hotel}
-                    >
-                      <Ionicons name="download-outline" size={15} color="#fff" />
-                      <Text style={styles.actionBtnText} numberOfLines={1}>
-                        {downloadingKey === 'f' + h.id_hotel ? 'Descargando…' : `${h.name} (${h.total_pax} pax)`}
-                      </Text>
-                    </Pressable>
+                      style={{ flex: 1 }}
+                    />
                   ))}
                   {!!firma.download_path_general && (
-                    <Pressable
-                      style={[styles.actionBtn, styles.downloadBtn]}
+                    <Button
+                      title={downloadingKey === 'f0' ? 'Descargando…' : `★ GENERAL (${firma.total_general ?? 0} pax)`}
+                      icon="download-outline"
+                      chico
                       onPress={() => handleDownload(0, 'GENERAL', firma.download_path_general!, true)}
                       disabled={downloadingKey === 'f0'}
-                    >
-                      <Ionicons name="download-outline" size={15} color="#fff" />
-                      <Text style={styles.actionBtnText}>
-                        {downloadingKey === 'f0' ? 'Descargando…' : `★ GENERAL (${firma.total_general ?? 0} pax)`}
-                      </Text>
-                    </Pressable>
+                      style={{ flex: 1 }}
+                    />
                   )}
                 </View>
               )}
@@ -281,7 +269,7 @@ export default function ReportePickerScreen({ route, navigation }: Props) {
             >
               <Ionicons name="bed-outline" size={20} color={p.accentText} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.cardTitle}>Resumen de hab. y pax</Text>
+                <Text accessibilityRole="header" style={styles.cardTitle}>Resumen de hab. y pax</Text>
                 <Text style={styles.mailHint}>Habitaciones, adultos, niños e infantes por hotel.</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={p.textMuted} />
@@ -333,26 +321,23 @@ function ReportCard({
         </View>
       </View>
       <View style={styles.cardActions}>
-        <Pressable style={[styles.actionBtn, styles.downloadBtn]} onPress={onDownload} disabled={isDownloading}>
-          {isDownloading ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <>
-              <Ionicons name="download-outline" size={14} color="#fff" />
-              <Text style={styles.actionBtnText}>Descargar</Text>
-            </>
-          )}
-        </Pressable>
-        <Pressable style={[styles.actionBtn, styles.sendBtn]} onPress={onSend} disabled={isSending}>
-          {isSending ? (
-            <ActivityIndicator color="#fff" size="small" />
-          ) : (
-            <>
-              <Ionicons name="mail-outline" size={14} color="#fff" />
-              <Text style={styles.actionBtnText}>Enviar</Text>
-            </>
-          )}
-        </Pressable>
+        <Button
+          title="Descargar"
+          icon="download-outline"
+          chico
+          onPress={onDownload}
+          loading={isDownloading}
+          style={{ flex: 1 }}
+        />
+        <Button
+          title="Enviar"
+          variant="outline"
+          icon="mail-outline"
+          chico
+          onPress={onSend}
+          loading={isSending}
+          style={{ flex: 1 }}
+        />
       </View>
     </View>
   );
@@ -373,8 +358,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -432,17 +415,5 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   countText: { color: p.accentText, fontSize: 10.5, fontWeight: '800' },
   countTextGeneral: { color: '#fff' },
   cardActions: { flexDirection: 'row', gap: 8 },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    borderRadius: 8,
-    paddingVertical: 9,
-  },
-  downloadBtn: { backgroundColor: '#16a34a' },
-  sendBtn: { backgroundColor: '#0891b2' },
-  actionBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
   msgBox: { borderRadius: 10, padding: 10, marginTop: 4, alignItems: 'center' },
 });

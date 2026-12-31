@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,10 +29,10 @@ export default function ComingSoonScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>{title}</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>{title}</Text>
           <BrandMark />
         </View>
         <View style={styles.content}>
@@ -39,7 +40,7 @@ export default function ComingSoonScreen({ route, navigation }: Props) {
             <View style={styles.iconBadge}>
               <Ionicons name={icon ?? 'construct-outline'} size={30} color={p.accentText} />
             </View>
-            <Text style={styles.title}>Próximamente</Text>
+            <Text accessibilityRole="header" style={styles.title}>Próximamente</Text>
             <Text style={styles.subtitle}>
               "{title}" se está construyendo aquí mismo, con los mismos datos y permisos que ya
               usas en la versión web.

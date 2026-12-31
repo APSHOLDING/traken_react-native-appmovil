@@ -2,17 +2,18 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Linking,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -152,10 +153,10 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
-          <Text style={styles.topTitle}>#{folioDisplay}</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>#{folioDisplay}</Text>
           <BrandMark />
         </View>
 
@@ -165,9 +166,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error ?? 'No se pudo cargar.'}</Text>
-            <Pressable style={styles.retryBtn} onPress={reload}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={reload} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content}>
@@ -225,7 +224,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
               <InfoRow label="Hoteles" value={data.order.hotels.join(', ') || '—'} last />
             </View>
 
-            <Text style={styles.sectionTitle}>Pasajeros por hotel</Text>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Pasajeros por hotel</Text>
             {data.hotelesPax.length === 0 ? (
               <Text style={styles.emptyText}>No hay pasajeros registrados en esta O.S.</Text>
             ) : (
@@ -255,7 +254,7 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
             )}
 
             <View style={styles.filesHeader}>
-              <Text style={styles.sectionTitle}>Comprobantes</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Comprobantes</Text>
               <Pressable style={styles.addFileBtn} onPress={handleAddFile} disabled={isUploading}>
                 {isUploading ? (
                   <ActivityIndicator color={p.onAccent} size="small" />
@@ -282,8 +281,9 @@ export default function DetalleOrdenScreen({ route, navigation }: Props) {
               <View style={styles.filesGrid}>
                 {files.map((f) => (
                   <Pressable
-                    key={f.name}
-                    style={styles.fileThumb}
+                          accessibilityLabel={`Abrir ${f.name}`}
+                          key={f.name}
+                          style={styles.fileThumb}
                     onPress={() => (f.type === 'image' ? setViewerIndex(Math.max(0, imageFiles.findIndex((x) => x.url === f.url))) : Linking.openURL(f.url))}
                   >
                     {f.type === 'image' ? (
@@ -341,8 +341,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   content: { padding: 16, paddingBottom: 40 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -402,7 +400,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: 20,
     paddingVertical: 6,
     paddingHorizontal: 12,

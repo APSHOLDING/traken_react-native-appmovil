@@ -1,5 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import BottomSheet from '../components/BottomSheet';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
@@ -424,11 +428,11 @@ export default function OrderMenuScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>#{folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>#{folioDisplay}</Text>
             <Text style={styles.topSub}>{iata ? iata + ' · ' : ''}Acciones de la O.S.</Text>
           </View>
           <BrandMark />
@@ -581,43 +585,30 @@ export default function OrderMenuScreen({ route, navigation }: Props) {
           })}
         </ScrollView>
 
-        <Modal visible={!!pruebaAccion} transparent animationType="fade">
-          <View style={styles.modalOverlay}>
-            <View style={[styles.modalCard, p.shadowCard]}>
-              <Text style={styles.modalTitle}>
-                {pruebaAccion === 'quitar' ? 'Quitar marca de PRUEBA' : 'Marcar como PRUEBA'}
-              </Text>
-              <Text style={styles.modalText}>
-                Se mandó un código de 6 dígitos por correo a Gerencia TI. Pídeselo y escríbelo aquí para confirmar.
-              </Text>
-              <TextInput
-                value={pruebaCodigo}
-                onChangeText={(t) => setPruebaCodigo(t.replace(/[^0-9]/g, '').slice(0, 6))}
-                placeholder="000000"
-                placeholderTextColor={p.placeholder}
-                style={styles.modalInput}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              <View style={styles.modalActions}>
-                <Pressable style={styles.modalCancelBtn} onPress={() => setPruebaAccion(null)} disabled={isConfirmingPrueba}>
-                  <Text style={styles.modalCancelText}>Cancelar</Text>
-                </Pressable>
-                <Pressable
-                  style={[styles.modalConfirmBtn, pruebaCodigo.trim().length < 6 && styles.modalConfirmBtnDisabled]}
-                  onPress={handleConfirmPrueba}
-                  disabled={pruebaCodigo.trim().length < 6 || isConfirmingPrueba}
-                >
-                  {isConfirmingPrueba ? (
-                    <ActivityIndicator color={p.onAccent} size="small" />
-                  ) : (
-                    <Text style={styles.modalConfirmText}>Confirmar</Text>
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          </View>
-        </Modal>
+        <BottomSheet
+          visible={!!pruebaAccion}
+          onClose={() => {
+            if (isConfirmingPrueba) return;
+            setPruebaAccion(null);
+          }}
+          title={pruebaAccion === 'quitar' ? 'Quitar marca de PRUEBA' : 'Marcar como PRUEBA'}
+          cerrarAlTocarFuera={false}
+        >
+          <Text style={styles.modalText}>
+            Se mandó un código de 6 dígitos por correo a Gerencia TI. Pídeselo y escríbelo aquí para confirmar.
+          </Text>
+          <TextInput
+            accessibilityLabel="Código de 6 dígitos"
+            value={pruebaCodigo}
+            onChangeText={(t) => setPruebaCodigo(t.replace(/[^0-9]/g, '').slice(0, 6))}
+            placeholder="000000"
+            placeholderTextColor={p.placeholder}
+            style={styles.modalInput}
+            keyboardType="number-pad"
+            maxLength={6}
+          />
+          <Button title="Confirmar" onPress={handleConfirmPrueba} disabled={pruebaCodigo.trim().length < 6} loading={isConfirmingPrueba} />
+        </BottomSheet>
       </SafeAreaView>
       <ArchivoListoSheet archivo={listo} onClose={() => setListo(null)} />
     </LinearGradient>
@@ -705,7 +696,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   preHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   preTitle: { color: p.text, fontSize: 13.5, fontWeight: '800' },
   preSub: { color: p.textMuted, fontSize: 11.5, marginTop: 1 },
-  preBadge: { backgroundColor: p.accent, borderRadius: 12, minWidth: 24, paddingHorizontal: 7, paddingVertical: 2, alignItems: 'center' },
+  preBadge: { backgroundColor: p.accentDark, borderRadius: 12, minWidth: 24, paddingHorizontal: 7, paddingVertical: 2, alignItems: 'center' },
   preBadgeText: { color: p.onAccent, fontSize: 12, fontWeight: '900' },
   preRow: {
     flexDirection: 'row',
@@ -719,7 +710,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   preName: { color: p.text, fontSize: 13, fontWeight: '700' },
   preMeta: { color: p.textMuted, fontSize: 11.5, marginTop: 1 },
   preYa: { color: p.okText, fontSize: 11.5, fontWeight: '800' },
-  preBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
+  preBtn: { backgroundColor: p.accentDark, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12 },
   preBtnText: { color: p.onAccent, fontSize: 12, fontWeight: '800' },
   primaryCard: {
     flexDirection: 'row',
@@ -782,23 +773,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   itemText: { flex: 1 },
   itemLabel: { color: p.text, fontWeight: '800', fontSize: 13.5 },
   itemSub: { color: p.textMuted, fontSize: 11.5, marginTop: 2 },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: p.overlay,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 360,
-    backgroundColor: p.modalBg,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderColor: p.cardBorder,
-    padding: 20,
-  },
-  modalTitle: { color: p.text, fontSize: 15, fontWeight: '800', marginBottom: 8 },
   modalText: { color: p.textMuted, fontSize: 12.5, lineHeight: 18, marginBottom: 14 },
   modalInput: {
     backgroundColor: p.inputBg,
@@ -812,16 +786,4 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-  modalActions: { flexDirection: 'row', gap: 10 },
-  modalCancelBtn: { flex: 1, paddingVertical: 12, alignItems: 'center' },
-  modalCancelText: { color: p.textMuted, fontWeight: '700', fontSize: 13 },
-  modalConfirmBtn: {
-    flex: 1,
-    backgroundColor: p.accent,
-    borderRadius: radii.button,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  modalConfirmBtnDisabled: { opacity: 0.5 },
-  modalConfirmText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
 });

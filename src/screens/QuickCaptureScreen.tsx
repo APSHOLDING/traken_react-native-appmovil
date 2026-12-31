@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Loading from '../components/Loading';
 import {
-  ActivityIndicator,
-  Alert,
   FlatList,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
@@ -305,7 +305,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
 
   const TopBar = (
     <View style={styles.topBar}>
-      <Pressable
+      <Pressable accessibilityLabel="Volver"
         style={styles.backBtn}
         onPress={() => (rooms ? setRooms(null) : order ? setOrder(null) : navigation.goBack())}
         hitSlop={10}
@@ -314,7 +314,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
       </Pressable>
       <View style={{ alignItems: 'center' }}>
         <View style={styles.titleRow}>
-          <Text style={styles.topTitle}>Captura rápida</Text>
+          <Text accessibilityRole="header" style={styles.topTitle}>Captura rápida</Text>
           <View style={styles.betaPill}>
             <Text style={styles.betaText}>BETA</Text>
           </View>
@@ -338,9 +338,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
           ) : error ? (
             <View style={styles.center}>
               <Text style={styles.muted}>{error}</Text>
-              <Pressable style={styles.primaryBtn} onPress={reload}>
-                <Text style={styles.primaryText}>Reintentar</Text>
-              </Pressable>
+              <Button title="Reintentar" onPress={reload} style={{ marginTop: 16 }} />
             </View>
           ) : (
             <FlatList
@@ -364,7 +362,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                       pasajero».
                     </Text>
                   </View>
-                  <Text style={styles.sectionTitle}>1. ¿En qué O.S. vas a capturar?</Text>
+                  <Text accessibilityRole="header" style={styles.sectionTitle}>1. ¿En qué O.S. vas a capturar?</Text>
                 </View>
               }
               ListEmptyComponent={<Text style={styles.muted}>No hay O.S. abiertas guardadas todavía.</Text>}
@@ -388,7 +386,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
           // ---------- PASO 2: escribir ----------
           <KeyboardAvoidingView style={styles.flex} behavior="padding">
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-              <Text style={styles.sectionTitle}>2. Escribe o dicta los pasajeros</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>2. Escribe o dicta los pasajeros</Text>
               <Text style={styles.hint}>
                 Una habitación por renglón. Puedes decir: nombres, tipo de habitación (sencilla/doble/triple/cuádruple), hotel,
                 «salida 28 nov» y hora («6am»). Puedes decirlo natural: «Juan con su esposa María y su hijo Pedro de 5 años». La app toma solo los nombres y
@@ -413,7 +411,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                   </Text>
                 </View>
               ) : null}
-              <TextInput
+              <TextInput accessibilityLabel="Texto con los pasajeros"
                 ref={inputRef}
                 style={styles.input}
                 value={text}
@@ -459,21 +457,20 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                   No hay hoteles guardados para esta O.S. (abre «Agregar pasajero» una vez con internet).
                 </Text>
               ) : null}
-              <Pressable
-                style={[styles.primaryBtn, (!text.trim() || !hotelInfo) && styles.btnDisabled]}
-                disabled={!text.trim() || !hotelInfo}
+              <Button
+                title="Interpretar y ver resumen"
+                icon="sparkles"
                 onPress={interpret}
-              >
-                <Ionicons name="sparkles" size={16} color={p.onAccent} />
-                <Text style={styles.primaryText}>Interpretar y ver resumen</Text>
-              </Pressable>
+                disabled={!text.trim() || !hotelInfo}
+                style={{ marginTop: 16 }}
+              />
             </ScrollView>
           </KeyboardAvoidingView>
         ) : (
           // ---------- PASO 3: revisar y confirmar ----------
           <View style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content}>
-              <Text style={styles.sectionTitle}>3. Revisa y confirma</Text>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>3. Revisa y confirma</Text>
               <Text style={styles.hint}>
                 Así quedaría en «Agregar pasajero». Puedes corregir cualquier dato aquí mismo; lo marcado en rojo hay que arreglarlo
                 para poder confirmar.
@@ -484,7 +481,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                   <View key={r.id} style={[styles.roomCard, p.shadowCard, probs.length > 0 && styles.roomCardBad]}>
                     <View style={styles.roomHead}>
                       <Text style={styles.roomTitle}>Habitación {i + 1}</Text>
-                      <Pressable onPress={() => removeRoom(r.id)} hitSlop={10}>
+                      <Pressable accessibilityLabel="Eliminar" onPress={() => removeRoom(r.id)} hitSlop={10}>
                         <Ionicons name="trash-outline" size={18} color={p.dangerText} />
                       </Pressable>
                     </View>
@@ -498,7 +495,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                           return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
                         })
                         .map((h) => (
-                        <Pressable key={h.id} style={[styles.chip, r.idHotel === h.id && styles.chipOn]} onPress={() => setRoomHotel(r.id, h.id)}>
+                        <Pressable accessibilityState={{ selected: r.idHotel === h.id }} key={h.id} style={[styles.chip, r.idHotel === h.id && styles.chipOn]} onPress={() => setRoomHotel(r.id, h.id)}>
                           <Text style={[styles.chipText, r.idHotel === h.id && styles.chipTextOn]}>
                             {suggest[0]?.id === h.id ? '⭐ ' : ''}
                             {h.name.trim()}
@@ -512,7 +509,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                         <Text style={styles.fieldLabel}>Tipo de habitación</Text>
                         <View style={styles.chipRow}>
                           {Object.keys(OCUPATION_NAME).map((code) => (
-                            <Pressable key={code} style={[styles.chip, r.ocupation === code && styles.chipOn]} onPress={() => updateRoom(r.id, { ocupation: code })}>
+                            <Pressable accessibilityState={{ selected: r.ocupation === code }} key={code} style={[styles.chip, r.ocupation === code && styles.chipOn]} onPress={() => updateRoom(r.id, { ocupation: code })}>
                               <Text style={[styles.chipText, r.ocupation === code && styles.chipTextOn]}>{OCUPATION_NAME[code]}</Text>
                             </Pressable>
                           ))}
@@ -525,12 +522,12 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                         <View style={styles.paxBoxHead}>
                           <Text style={styles.fieldLabel}>Pasajero {k + 1}</Text>
                           {r.pax.length > 1 ? (
-                            <Pressable onPress={() => removePaxFrom(r.id, k)} hitSlop={8}>
+                            <Pressable accessibilityLabel="Borrar" onPress={() => removePaxFrom(r.id, k)} hitSlop={8}>
                               <Ionicons name="close-circle" size={18} color={p.textMuted} />
                             </Pressable>
                           ) : null}
                         </View>
-                        <TextInput
+                        <TextInput accessibilityLabel="Nombre completo"
                           style={styles.field}
                           value={x.name}
                           onChangeText={(v) => updatePax(r.id, k, { name: v.toUpperCase() })}
@@ -540,7 +537,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                         />
                         <View style={styles.chipRow}>
                           {(['adulto', 'nino', 'infante'] as const).map((tp) => (
-                            <Pressable key={tp} style={[styles.chip, x.type === tp && styles.chipOn]} onPress={() => updatePax(r.id, k, { type: tp })}>
+                            <Pressable accessibilityState={{ selected: x.type === tp }} key={tp} style={[styles.chip, x.type === tp && styles.chipOn]} onPress={() => updatePax(r.id, k, { type: tp })}>
                               <Text style={[styles.chipText, x.type === tp && styles.chipTextOn]}>{TIPO[tp]}</Text>
                             </Pressable>
                           ))}
@@ -565,7 +562,7 @@ export default function QuickCaptureScreen({ navigation }: Props) {
                     </View>
 
                     <Text style={styles.fieldLabel}>Voucher (opcional)</Text>
-                    <TextInput style={styles.field} value={r.voucher} onChangeText={(v) => updateRoom(r.id, { voucher: v })} placeholder="Número de voucher" placeholderTextColor={p.textMuted} autoCapitalize="characters" />
+                    <TextInput accessibilityLabel="Voucher (opcional)" style={styles.field} value={r.voucher} onChangeText={(v) => updateRoom(r.id, { voucher: v })} placeholder="Número de voucher" placeholderTextColor={p.textMuted} autoCapitalize="characters" />
 
                     {probs.map((m, k) => (
                       <Text key={'p' + k} style={styles.problem}>
@@ -582,15 +579,13 @@ export default function QuickCaptureScreen({ navigation }: Props) {
               })}
             </ScrollView>
             <View style={styles.footerBar}>
-              <Pressable style={[styles.primaryBtn, (blocked || isSaving) && styles.btnDisabled]} disabled={blocked || isSaving} onPress={confirm}>
-                {isSaving ? (
-                  <ActivityIndicator color={p.onAccent} />
-                ) : (
-                  <Text style={styles.primaryText}>
-                    {blocked ? 'Corrige lo marcado para confirmar' : `Confirmar ${rooms.length} habitación${rooms.length === 1 ? '' : 'es'}`}
-                  </Text>
-                )}
-              </Pressable>
+              <Button
+                title={blocked ? 'Corrige lo marcado para confirmar' : `Confirmar ${rooms.length} habitación${rooms.length === 1 ? '' : 'es'}`}
+                onPress={confirm}
+                disabled={blocked}
+                loading={isSaving}
+                style={{ marginTop: 16 }}
+              />
             </View>
           </View>
         )}
@@ -652,19 +647,6 @@ const makeStyles = (p: ThemeTokens) =>
     linksRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 10 },
     linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     linkText: { color: p.accentText, fontSize: 12.5, fontWeight: '700' },
-    primaryBtn: {
-      flexDirection: 'row',
-      gap: 8,
-      backgroundColor: p.accent,
-      borderRadius: radii.button,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: 16,
-      paddingHorizontal: 16,
-    },
-    primaryText: { color: p.onAccent, fontWeight: '800', fontSize: 14.5 },
-    btnDisabled: { opacity: 0.5 },
     roomCard: { backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: radii.card, padding: 14, marginBottom: 12 },
     roomCardBad: { borderColor: p.dangerText },
     roomHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
@@ -676,7 +658,7 @@ const makeStyles = (p: ThemeTokens) =>
     metaText: { color: p.textMuted, fontSize: 12.5 },
     chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
     chip: { backgroundColor: p.card, borderWidth: 1, borderColor: p.cardBorder, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 },
-    chipOn: { backgroundColor: p.accent, borderColor: p.accent },
+    chipOn: { backgroundColor: p.accentDark, borderColor: p.accent },
     chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
     chipTextOn: { color: p.onAccent },
     fieldLabel: { color: p.textMuted, fontSize: 11.5, fontWeight: '800', marginTop: 12, marginBottom: 5 },
@@ -685,7 +667,7 @@ const makeStyles = (p: ThemeTokens) =>
     paxBoxHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     twoCols: { flexDirection: 'row', gap: 10 },
     actionsRow: { flexDirection: 'row', marginBottom: 10 },
-    dictBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: p.accent, borderRadius: 24, paddingHorizontal: 18, height: 44 },
+    dictBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: p.accentDark, borderRadius: 24, paddingHorizontal: 18, height: 44 },
     dictText: { color: p.onAccent, fontWeight: '800', fontSize: 14 },
     tipBox: { backgroundColor: p.warnSoft, borderWidth: 1, borderColor: p.warnBorder, borderRadius: radii.input, padding: 10, marginBottom: 10 },
     tipText: { color: p.warnText, fontSize: 12, lineHeight: 17 },

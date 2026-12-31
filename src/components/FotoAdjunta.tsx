@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import Pressable from './Pressable';
 import Ionicons from './Ionicons';
 import { useTheme, useThemedStyles } from '../context/ThemeContext';
 import type { ThemeTokens } from '../theme/themes';
@@ -12,10 +13,10 @@ export default function FotoAdjunta({ uri, onRemove }: { uri: string; onRemove: 
     <View style={styles.box}>
       <Image source={{ uri }} style={styles.thumb} resizeMode="cover" />
       <View style={{ flex: 1 }}>
-        <Text style={styles.title}>Foto del soporte lista</Text>
+        <Text accessibilityRole="header" style={styles.title}>Foto del soporte lista</Text>
         <Text style={styles.sub}>Se adjunta al pasajero al guardar.</Text>
       </View>
-      <Pressable onPress={onRemove} hitSlop={10} style={styles.remove}>
+      <Pressable accessibilityLabel="Cerrar" onPress={onRemove} hitSlop={10} style={styles.remove}>
         <Ionicons name="close" size={16} color={p.textMuted} />
       </Pressable>
     </View>

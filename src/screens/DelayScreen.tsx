@@ -1,11 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { logEvent } from '../utils/activityLog';
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +10,9 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import ArchivoListoSheet, { ArchivoListo } from '../components/ArchivoListoSheet';
@@ -193,11 +193,11 @@ export default function DelayScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>Aviso de Retraso</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>Aviso de Retraso</Text>
             <Text style={styles.topSub}>#{folioDisplay}{iata ? ' · ' + iata : ''}</Text>
           </View>
           <BrandMark />
@@ -208,7 +208,7 @@ export default function DelayScreen({ route, navigation }: Props) {
             <FieldLabel text="Idioma del aviso" />
             <View style={styles.chipRow}>
               {LANGS.map((l) => (
-                <Pressable
+                <Pressable accessibilityState={{ selected: lang === l.code }}
                   key={l.code}
                   style={[styles.chip, lang === l.code && styles.chipActive]}
                   onPress={() => setLang(l.code)}
@@ -220,7 +220,7 @@ export default function DelayScreen({ route, navigation }: Props) {
 
             <FieldLabel text="Aerolínea" />
             <View style={styles.lockedWrap}>
-              <TextInput
+              <TextInput accessibilityLabel="Aerolínea"
                 value={airlineText}
                 onChangeText={setAirlineText}
                 editable={!airlineLocked}
@@ -241,7 +241,7 @@ export default function DelayScreen({ route, navigation }: Props) {
             )}
 
             <FieldLabel text="No. de Vuelo" />
-            <TextInput
+            <TextInput accessibilityLabel="Número de vuelo"
               value={flightText}
               onChangeText={setFlightText}
               placeholder="Ej: AM-431"
@@ -251,7 +251,7 @@ export default function DelayScreen({ route, navigation }: Props) {
             />
 
             <FieldLabel text="Destino" />
-            <TextInput
+            <TextInput accessibilityLabel="Destino"
               value={dest}
               onChangeText={setDest}
               placeholder="Ej: CANCUN (CUN)"
@@ -274,9 +274,7 @@ export default function DelayScreen({ route, navigation }: Props) {
             <FieldLabel text="Fecha (Only passengers from)" />
             <DateTimeField mode="date" value={date} onChange={setDate} />
 
-            <Pressable style={styles.previewBtn} onPress={showPreview}>
-              <Text style={styles.previewBtnText}>Vista Previa</Text>
-            </Pressable>
+            <Button title="Vista Previa" variant="outline" onPress={showPreview} style={{ marginTop: 22 }} />
 
             {showNotice && (
               <>
@@ -291,19 +289,16 @@ export default function DelayScreen({ route, navigation }: Props) {
                   )}
                 </View>
 
-                <Pressable style={styles.downloadBtn} onPress={handleDownload} disabled={isDownloading}>
-                  {isDownloading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <>
-                      <Ionicons name="download-outline" size={16} color="#fff" />
-                      <Text style={styles.downloadBtnText}>Descargar Imagen</Text>
-                    </>
-                  )}
-                </Pressable>
+                <Button
+                  title="Descargar Imagen"
+                  icon="download-outline"
+                  onPress={handleDownload}
+                  loading={isDownloading}
+                  style={{ marginTop: 16 }}
+                />
 
                 <FieldLabel text="Enviar a este correo" />
-                <TextInput
+                <TextInput accessibilityLabel="Correo del destinatario"
                   value={mail}
                   onChangeText={setMail}
                   placeholder="correo@ejemplo.com"
@@ -312,16 +307,14 @@ export default function DelayScreen({ route, navigation }: Props) {
                   autoCapitalize="none"
                   keyboardType="email-address"
                 />
-                <Pressable style={styles.mailBtn} onPress={handleSendMail} disabled={isSendingMail}>
-                  {isSendingMail ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <>
-                      <Ionicons name="mail-outline" size={16} color="#fff" />
-                      <Text style={styles.mailBtnText}>Enviar por correo</Text>
-                    </>
-                  )}
-                </Pressable>
+                <Button
+                  title="Enviar por correo"
+                  variant="outline"
+                  icon="mail-outline"
+                  onPress={handleSendMail}
+                  loading={isSendingMail}
+                  style={{ marginTop: 12 }}
+                />
                 {mailMsg && (
                   <View style={[styles.mailMsgBox, { backgroundColor: mailMsg.ok ? '#dcfce7' : '#fee2e2' }]}>
                     <Text style={{ color: mailMsg.ok ? '#166534' : '#991b1b', fontWeight: '700', fontSize: 12.5 }}>
@@ -392,18 +385,9 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12.5, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
-  previewBtn: {
-    backgroundColor: CYAN,
-    borderRadius: radii.button,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 22,
-  },
-  previewBtnText: { color: '#fff', fontWeight: '800', fontSize: 14.5 },
   imageWrap: {
     backgroundColor: '#fff',
     borderRadius: 14,
@@ -416,27 +400,5 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   imageErrorDetail: { color: '#94a3b8', fontSize: 11.5, textAlign: 'center', lineHeight: 16 },
   retryImageBtn: { backgroundColor: CYAN, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
   retryImageText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  downloadBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: '#16a34a',
-    borderRadius: radii.button,
-    height: 48,
-    marginTop: 16,
-  },
-  downloadBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
-  mailBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    backgroundColor: CYAN,
-    borderRadius: radii.button,
-    height: 48,
-    marginTop: 12,
-  },
-  mailBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   mailMsgBox: { borderRadius: 10, padding: 10, marginTop: 10, alignItems: 'center' },
 });

@@ -3,14 +3,15 @@ import Loading from '../components/Loading';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import { LinearGradient } from 'expo-linear-gradient';
 import Ionicons from '../components/Ionicons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -370,7 +371,7 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
 
       <View style={styles.searchWrap}>
         <Ionicons name="search" size={16} color={p.textMuted} />
-        <TextInput
+        <TextInput accessibilityLabel="Buscar por nombre, código, voucher"
           value={query}
           onChangeText={setQuery}
           placeholder="Buscar por nombre, código, voucher..."
@@ -381,10 +382,10 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
       </View>
 
       <View style={styles.chipRow}>
-        <Pressable style={[styles.chip, filter === 'pendiente' && styles.chipActive]} onPress={() => setFilter('pendiente')}>
+        <Pressable accessibilityState={{ selected: filter === 'pendiente' }} style={[styles.chip, filter === 'pendiente' && styles.chipActive]} onPress={() => setFilter('pendiente')}>
           <Text style={[styles.chipText, filter === 'pendiente' && styles.chipTextActive]}>Por asignar</Text>
         </Pressable>
-        <Pressable style={[styles.chip, filter === 'todos' && styles.chipActive]} onPress={() => setFilter('todos')}>
+        <Pressable accessibilityState={{ selected: filter === 'todos' }} style={[styles.chip, filter === 'todos' && styles.chipActive]} onPress={() => setFilter('todos')}>
           <Text style={[styles.chipText, filter === 'todos' && styles.chipTextActive]}>Todos</Text>
         </Pressable>
       </View>
@@ -396,11 +397,11 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>Pre-registro de Pax</Text>
           </View>
           <Pressable style={styles.backBtn} onPress={() => (selectionMode ? exitSelection() : setSelectionMode(true))}>
@@ -414,9 +415,7 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <>
@@ -447,7 +446,7 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
                   <View style={[styles.card, p.shadowCard]}>
                     <View style={styles.cardTop}>
                       {selectionMode ? (
-                        <Pressable onPress={() => toggleSelected(item.id)} hitSlop={8}>
+                        <Pressable accessibilityRole="checkbox" accessibilityLabel="Seleccionar pasajero" accessibilityState={{ checked: isSelected }} onPress={() => toggleSelected(item.id)} hitSlop={8}>
                           <Ionicons
                             name={isSelected ? 'checkbox' : 'square-outline'}
                             size={20}
@@ -616,7 +615,7 @@ export default function PreregOrderDetailScreen({ route, navigation }: Props) {
                     onSelect={handleBulkAssign}
                   />
                   <Text style={styles.bulkRoomLabel}>Habitación (opcional, del 1 al 99)</Text>
-                  <TextInput
+                  <TextInput accessibilityLabel="Habitación (opcional, del 1 al 99)"
                     value={bulkRoom}
                     onChangeText={(v) => setBulkRoom(v.replace(/[^0-9]/g, '').slice(0, 2))}
                     placeholder="Ej: 12"
@@ -674,8 +673,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   topSub: { color: p.textMuted, fontSize: 11.5, textAlign: 'center', marginTop: 1 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   tokenBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -711,7 +708,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     paddingVertical: 7,
     paddingHorizontal: 13,
   },
-  chipActive: { backgroundColor: p.accent, borderColor: p.accent },
+  chipActive: { backgroundColor: p.accentDark, borderColor: p.accent },
   chipText: { color: p.text, fontSize: 12, fontWeight: '700' },
   chipTextActive: { color: p.onAccent },
   listContent: { paddingHorizontal: 16, paddingBottom: 100 },
@@ -759,7 +756,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     gap: 3,
     ...(p.isDark ? {} : p.shadowCard),
   },
-  actionCardMain: { backgroundColor: p.accent, borderColor: p.accent },
+  actionCardMain: { backgroundColor: p.accentDark, borderColor: p.accent },
   actionCardMainTitle: { color: '#fff', fontSize: 14, fontWeight: '800', marginTop: 4 },
   actionCardMainSub: { color: 'rgba(255,255,255,0.85)', fontSize: 11.5, lineHeight: 15 },
   actionCardTitle: { color: p.text, fontSize: 14, fontWeight: '800', marginTop: 4 },
@@ -806,7 +803,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: 12,
     paddingVertical: 11,
     marginTop: 10,
@@ -882,7 +879,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   },
   bulkCount: { color: p.text, fontWeight: '700', fontSize: 12.5 },
   bulkActions: { flexDirection: 'row', gap: 8 },
-  bulkBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14 },
+  bulkBtn: { backgroundColor: p.accentDark, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 14 },
   bulkBtnText: { color: p.onAccent, fontWeight: '800', fontSize: 12.5 },
   bulkPickerOverlay: {
     position: 'absolute',

@@ -15,6 +15,7 @@ import UpdateBanner from './src/components/UpdateBanner';
 import BiometricGate from './src/components/BiometricGate';
 import PendingSyncBanner from './src/components/PendingSyncBanner';
 import FranjaPruebas from './src/components/FranjaPruebas';
+import AlertHost from './src/components/AlertHost';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import GuardianBanner from './src/components/GuardianBanner';
 import { startGuardian } from './src/utils/guardian';
@@ -72,6 +73,7 @@ export default function App() {
           </BiometricGate>
         </AuthProvider>
       </FranjaPruebas>
+      <AlertHost />
       </ThemeProvider>
       </ErrorBoundary>
     </SafeAreaProvider>

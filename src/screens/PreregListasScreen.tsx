@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Loading from '../components/Loading';
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, View } from 'react-native';
+import Pressable from '../components/Pressable';
+import Button from '../components/Button';
+import Alert from '../utils/alert';
 import * as ImagePicker from 'expo-image-picker';
 import * as DocumentPicker from 'expo-document-picker';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -146,11 +149,11 @@ export default function PreregListasScreen({ route, navigation }: Props) {
       <StatusBar style={p.isDark ? 'light' : 'dark'} />
       <SafeAreaView style={styles.flex}>
         <View style={styles.topBar}>
-          <Pressable style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
+          <Pressable accessibilityLabel="Volver" style={styles.backBtn} onPress={() => navigation.goBack()} hitSlop={10}>
             <Ionicons name="arrow-back" size={20} color={p.text} />
           </Pressable>
           <View>
-            <Text style={styles.topTitle}>O.S. {folioDisplay}</Text>
+            <Text accessibilityRole="header" style={styles.topTitle}>O.S. {folioDisplay}</Text>
             <Text style={styles.topSub}>Listas de aerolínea</Text>
           </View>
           <BrandMark />
@@ -169,7 +172,7 @@ export default function PreregListasScreen({ route, navigation }: Props) {
           <Text style={styles.uploadBtnText}>Subir lista (foto o PDF) con IA</Text>
         </Pressable>
 
-        <Text style={styles.sectionTitle}>Listas del portal de aerolínea</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Listas del portal de aerolínea</Text>
 
         {isLoading ? (
           <Loading style={{ marginTop: 30 }} />
@@ -177,9 +180,7 @@ export default function PreregListasScreen({ route, navigation }: Props) {
           <View style={styles.errorBox}>
             <Ionicons name="alert-circle" size={18} color={p.dangerText} />
             <Text style={styles.errorText}>{error}</Text>
-            <Pressable style={styles.retryBtn} onPress={load}>
-              <Text style={styles.retryText}>Reintentar</Text>
-            </Pressable>
+            <Button title="Reintentar" chico onPress={load} />
           </View>
         ) : (
           <FlatList
@@ -239,9 +240,9 @@ export default function PreregListasScreen({ route, navigation }: Props) {
           />
         )}
 
-        <Modal visible={isUploading} transparent animationType="fade">
+        <Modal visible={isUploading} transparent animationType="fade" statusBarTranslucent>
           <View style={styles.uploadOverlay}>
-            <View style={[styles.uploadCard, p.shadowCard]}>
+            <View style={[styles.uploadCard, p.shadowCard]} accessible accessibilityRole="progressbar" accessibilityLiveRegion="polite">
               <ActivityIndicator color={p.accentText} size="large" />
               <Text style={styles.uploadCardTitle}>La IA está leyendo tu lista...</Text>
               <Text style={styles.uploadCardText}>Puede tardar hasta 2 minutos. No cierres la app.</Text>
@@ -281,7 +282,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: radii.button,
     paddingVertical: 13,
     marginHorizontal: 16,
@@ -291,8 +292,6 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   sectionTitle: { color: p.text, fontWeight: '800', fontSize: 13.5, marginHorizontal: 16, marginBottom: 8 },
   errorBox: { alignItems: 'center', gap: 10, padding: 30 },
   errorText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
-  retryBtn: { backgroundColor: p.accent, borderRadius: 10, paddingVertical: 9, paddingHorizontal: 18 },
-  retryText: { color: p.onAccent, fontWeight: '800', fontSize: 13 },
   listContent: { paddingHorizontal: 16, paddingBottom: 30 },
   emptyWrap: { alignItems: 'center', paddingVertical: 50, gap: 8 },
   emptyText: { color: p.textMuted, fontSize: 13, textAlign: 'center' },
@@ -312,7 +311,7 @@ const makeStyles = (p: ThemeTokens) => StyleSheet.create({
   cardCounts: { color: p.textMuted, fontSize: 11.5, marginTop: 6 },
   importBtn: {
     marginTop: 10,
-    backgroundColor: p.accent,
+    backgroundColor: p.accentDark,
     borderRadius: radii.button,
     paddingVertical: 10,
     alignItems: 'center',
