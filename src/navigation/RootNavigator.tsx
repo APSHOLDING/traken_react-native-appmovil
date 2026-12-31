@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DarkTheme, DefaultTheme } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -148,7 +149,8 @@ function trackScreen() {
 }
 
 export default function RootNavigator() {
-  const { token, isLoading } = useAuth();
+  const { token, isLoading, simulando, volverAMiCuenta, user } = useAuth();
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const [rutaActual, setRutaActual] = React.useState<string | undefined>(undefined);
   // El fondo del navegador sigue el tema: al cambiar de pantalla no parpadea un fondo oscuro.
@@ -174,7 +176,7 @@ export default function RootNavigator() {
     );
   }
 
-  return (
+  const navegador = (
     <NavigationContainer ref={navigationRef} theme={navTheme} onReady={() => { flushPendingNotification(); setRutaActual(navigationRef.getCurrentRoute()?.name); }} onStateChange={() => { trackScreen(); setRutaActual(navigationRef.getCurrentRoute()?.name); }}>
       <Stack.Navigator screenOptions={{ headerShown: false, freezeOnBlur: true }}>
         {token ? (
@@ -220,5 +222,21 @@ export default function RootNavigator() {
         )}
       </Stack.Navigator>
     </NavigationContainer>
+  );
+
+  // "Entrar como" (solo cuenta maestra): aviso fijo arriba mientras ve la app como otra persona. Si no se simula, todo queda igual que antes.
+  if (!simulando) return navegador;
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ backgroundColor: '#b91c1c', paddingTop: insets.top + 4, paddingBottom: 6, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <Text style={{ color: '#fff', fontSize: 12.5, fontWeight: '800', flex: 1 }} numberOfLines={2}>
+          Estás viendo Traken como {user ? `${user.firstname} ${user.lastname}` : 'otro usuario'}
+        </Text>
+        <Pressable onPress={() => { volverAMiCuenta(); }} style={{ backgroundColor: '#fff', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Text style={{ color: '#b91c1c', fontSize: 12, fontWeight: '800' }}>Volver a mi cuenta</Text>
+        </Pressable>
+      </View>
+      <View style={{ flex: 1 }}>{navegador}</View>
+    </View>
   );
 }
