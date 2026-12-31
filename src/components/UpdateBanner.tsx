@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, shadow } from '../theme/colors';
 import { hasOutboxWork } from '../utils/outbox';
 import { navigationRef } from '../utils/notificationNavigation';
+import { setUpdateRequiredHandler } from '../api/client';
 
 /** Solo en el menu de inicio (o sin sesion) es seguro reiniciar solo: ahi nadie esta capturando nada. */
 const enPantallaSegura = () => {
@@ -21,6 +22,8 @@ const enPantallaSegura = () => {
  * reiniciar con un boton. Nunca se recarga sola; "Despues" lo oculta hasta
  * la proxima vez que la app vuelva al frente.
  */
+const RECORDATORIO_TRAS_MS = 2 * 60 * 60 * 1000;   // a las 2 h con la actualizacion pendiente sale la ventana de aviso
+const RECORDATORIO_CADA_MS = 60 * 60 * 1000;       // y si dicen "Mas tarde", se repite cada hora
 const MIN_ENTRE_REVISIONES_MS = 30 * 1000;      // se revisa casi cada vez que la app vuelve al frente
 const REVISION_PERIODICA_MS = 3 * 60 * 1000;    // y cada 3 min mientras se usa (solo avisa, no reinicia)
 const SEGUNDOS_FUERA_PARA_AUTOAPLICAR = 15;     // tras estar fuera de la app este tiempo, se aplica sola
@@ -31,8 +34,11 @@ export default function UpdateBanner() {
   const [dismissed, setDismissed] = useState(false);
   const [restarting, setRestarting] = useState(false);
   const [autoApplying, setAutoApplying] = useState(false);
+  const [forzada, setForzada] = useState(false);
+  const [forzadaFallo, setForzadaFallo] = useState(false);
   const lastCheck = useRef(0);
   const checking = useRef(false);
+  const autoApplyingRef = useRef(false);
 
   /**
    * autoApply = true cuando la persona acaba de abrir la app o de volver a ella: aun no empieza a
@@ -85,6 +91,66 @@ export default function UpdateBanner() {
     };
   }, [checkForUpdate]);
 
+  // Si ya hay una actualizacion descargada y la persona esta en el menu de inicio (o en el login) sin nada pendiente de enviar,
+  // se aplica sola en cuanto llega ahi: asi nadie se queda con una version vieja por darle "Despues". Nunca en medio de una captura.
+  useEffect(() => {
+    if (!isUpdatePending || __DEV__) return;
+    const t = setInterval(async () => {
+      if (autoApplyingRef.current || !enPantallaSegura()) return;
+      if (await hasOutboxWork()) return;
+      autoApplyingRef.current = true;
+      setAutoApplying(true);
+      try {
+        await Updates.reloadAsync();
+      } catch (e) {
+        autoApplyingRef.current = false;
+        setAutoApplying(false);
+      }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [isUpdatePending]);
+
+  // Recordatorio: si la actualizacion lleva 2 horas pendiente (por darle "Despues" o no pasar por el inicio), sale una ventana
+  // que avisa y deja actualizar en el momento; si dicen "Mas tarde", vuelve a avisar cada hora.
+  const pendienteDesde = useRef<number | null>(null);
+  const ultimoAviso = useRef(0);
+  useEffect(() => {
+    if (!isUpdatePending || __DEV__) { pendienteDesde.current = null; return; }
+    if (pendienteDesde.current === null) pendienteDesde.current = Date.now();
+    const t = setInterval(() => {
+      const ahora = Date.now();
+      if (autoApplyingRef.current || pendienteDesde.current === null) return;
+      if (ahora - pendienteDesde.current < RECORDATORIO_TRAS_MS || ahora - ultimoAviso.current < RECORDATORIO_CADA_MS) return;
+      ultimoAviso.current = ahora;
+      Alert.alert(
+        'Actualización pendiente',
+        'Tienes una actualización de Traken sin instalar. Trae correcciones importantes: actualiza para que la app no te falle. Si estás capturando algo, termina y guárdalo antes.',
+        [
+          { text: 'Más tarde', style: 'cancel' },
+          { text: 'Actualizar ahora', onPress: () => { restart(); } },
+        ]
+      );
+    }, 60 * 1000);
+    return () => clearInterval(t);
+  }, [isUpdatePending]);
+
+  // Actualizacion OBLIGATORIA (el servidor pidio una version minima): se baja y se instala sola; no se pierde nada guardado en el telefono.
+  const aplicarForzada = useCallback(async () => {
+    setForzada(true);
+    setForzadaFallo(false);
+    try {
+      const check = await Updates.checkForUpdateAsync();
+      if (check.isAvailable) await Updates.fetchUpdateAsync();
+      await Updates.reloadAsync();
+    } catch (e) {
+      setForzadaFallo(true);
+    }
+  }, []);
+  useEffect(() => {
+    setUpdateRequiredHandler(() => { if (!__DEV__ && Updates.isEnabled) aplicarForzada(); });
+    return () => setUpdateRequiredHandler(null);
+  }, [aplicarForzada]);
+
   const restart = async () => {
     // Si esta en medio de una captura, se pide confirmar: reiniciar borra lo que no se haya guardado.
     if (!enPantallaSegura()) {
@@ -104,12 +170,33 @@ export default function UpdateBanner() {
     }
   };
 
+  if (forzada) {
+    return (
+      <View style={styles.applying} pointerEvents="auto">
+        <Image source={require('../../assets/logo-traken.png')} style={styles.applyingLogo} resizeMode="contain" />
+        {!forzadaFallo && <ActivityIndicator color={colors.teal} style={{ marginTop: 22 }} />}
+        <Text style={styles.applyingText}>{forzadaFallo ? 'No se pudo actualizar' : 'Actualización obligatoria…'}</Text>
+        <Text style={styles.applyingSub}>
+          {forzadaFallo
+            ? 'Revisa tu internet e intenta de nuevo. Lo que ya capturaste en este teléfono está guardado.'
+            : 'Instalando una corrección importante. Son unos segundos; lo que ya capturaste está guardado.'}
+        </Text>
+        {forzadaFallo && (
+          <Pressable style={[styles.btn, { marginTop: 16 }]} onPress={aplicarForzada}>
+            <Text style={styles.btnText}>Reintentar</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  }
+
   if (autoApplying) {
     return (
       <View style={styles.applying} pointerEvents="auto">
         <Image source={require('../../assets/logo-traken.png')} style={styles.applyingLogo} resizeMode="contain" />
         <ActivityIndicator color={colors.teal} style={{ marginTop: 22 }} />
         <Text style={styles.applyingText}>Actualizando Traken…</Text>
+        <Text style={styles.applyingSub}>Instalando mejoras para que la app no falle. Son unos segundos.</Text>
       </View>
     );
   }
@@ -145,6 +232,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   applyingLogo: { width: 240, height: 130 },
+  applyingSub: { color: '#94a3b8', fontSize: 11.5, fontWeight: '600', marginTop: 6, paddingHorizontal: 30, textAlign: 'center' },
   applyingText: { color: '#64748b', fontSize: 13, fontWeight: '700', marginTop: 10 },
   wrap: {
     position: 'absolute',

@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { ApiEnvironment, DEFAULT_ENVIRONMENT, SITE_BASE_URLS } from '../config/environment';
 import { getNetQuality, recordRequest } from '../utils/netQuality';
+import { APP_BUILD } from '../config/appBuild';
 
 // Backend real de Traken -- por defecto el ambiente sandbox (datos de
 // prueba, base de datos separada de la real). El ambiente activo se puede
@@ -17,8 +18,15 @@ export const api = axios.create({
   timeout: 15000,
   headers: {
     'Content-Type': 'application/json',
+    'X-App-Build': String(APP_BUILD),
   },
 });
+
+// Version minima obligatoria: el servidor contesta 426 y UpdateBanner instala la actualizacion antes de seguir.
+let onUpdateRequired: (() => void) | null = null;
+export function setUpdateRequiredHandler(fn: (() => void) | null) {
+  onUpdateRequired = fn;
+}
 
 // Sesion vencida/revocada: el servidor contesta 401 ("Sesion invalida o
 // vencida") en cualquier endpoint que exige token. El login tambien usa 401
@@ -88,6 +96,9 @@ api.interceptors.response.use(
       confirmSessionExpired().then((expired) => {
         if (expired && onUnauthorized) onUnauthorized();
       });
+    }
+    if (status === 426 && onUpdateRequired) {
+      onUpdateRequired();
     }
     if (status === 503 || status === 410) {
       const msg = error?.response?.data?.error;
