@@ -63,6 +63,7 @@ export default function VoucherPhotoSection({
   const [pendingUri, setPendingUri] = useState<string | null>(null);
   const cancelRef = React.useRef<(() => void) | null>(null);
   const voucherCodigoRef = React.useRef<Promise<string | null> | null>(null);
+  const [codigoMsg, setCodigoMsg] = useState('');
 
   const pickPhoto = pickVoucherPhoto;
 
@@ -85,6 +86,7 @@ export default function VoucherPhotoSection({
     const uri = await pickPhoto(source);
     if (!uri) return;
     setPendingUri(uri);
+    setCodigoMsg(onVoucherDetected ? '🎫 Buscando voucher/PNR…' : '');
     setScanning(true);
     setShowGuess(false);
     setShowOcrOption(false);
@@ -93,11 +95,18 @@ export default function VoucherPhotoSection({
     if (onVoucherDetected) {
       voucherCodigoRef.current = scanSupportAI(uri, idOrder, idAirport)
         .then((res) => {
-          if (!res.ok) return null;
-          if (res.pnr && res.voucher) return res.pnr + ' / ' + res.voucher;
-          return res.pnr || res.voucher || res.codigo || null;
+          if (!res.ok) { setCodigoMsg('⚠️ No se leyó el voucher/PNR de la foto. Escríbelo abajo.'); return null; }
+          const cod = (res.pnr && res.voucher) ? res.pnr + ' / ' + res.voucher : (res.pnr || res.voucher || res.codigo || null);
+          if (cod) {
+            // Se llena al instante, sin esperar a "Usar este nombre".
+            onVoucherDetected?.(cod);
+            setCodigoMsg('🎫 Voucher/PNR detectado: ' + cod + ' (ya está en el campo Voucher)');
+          } else {
+            setCodigoMsg('⚠️ No se vio voucher/PNR en la foto. Escríbelo abajo.');
+          }
+          return cod;
         })
-        .catch(() => null);
+        .catch(() => { setCodigoMsg('⚠️ No se pudo leer el voucher/PNR (revisa tu internet). Escríbelo abajo.'); return null; });
     }
   };
 
@@ -142,11 +151,7 @@ export default function VoucherPhotoSection({
     if (guessedName.trim() && onNameDetected) {
       onNameDetected(guessedName.trim());
     }
-    if (voucherCodigoRef.current && onVoucherDetected) {
-      const codigo = await voucherCodigoRef.current;
-      if (codigo) onVoucherDetected(codigo);
-      voucherCodigoRef.current = null;
-    }
+    voucherCodigoRef.current = null;
     if (!pendingUri) {
       setShowGuess(false);
       return;
@@ -348,6 +353,7 @@ export default function VoucherPhotoSection({
       {(scanning || showGuess) && (
         <View style={styles.scanBox}>
           <Text style={styles.scanMessage}>{scanMessage}</Text>
+          {!!codigoMsg && <Text style={[styles.scanMessage, { marginTop: 6 }]}>{codigoMsg}</Text>}
           {scanning && <ActivityIndicator color={p.accentText} style={{ marginTop: 8 }} />}
           {showOcrOption && (
             <View style={styles.fallbackRow}>
