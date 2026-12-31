@@ -286,6 +286,14 @@ export default function EditPaxScreen({ route, navigation }: Props) {
                       initialUrl={slotInfo(n).url}
                       initialRemoved={slotInfo(n).removed}
                       initialRotation={slotInfo(n).rotation}
+                      onNameDetected={(detected) => setName((prev) => (prev.trim() ? prev : detected))}
+                      onVoucherDetected={(codigo) =>
+                        setVoucher((prev) => {
+                          const cur = (prev || '').trim();
+                          if (!cur) return codigo;
+                          return cur.includes(codigo) ? cur : cur + ' | ' + codigo;
+                        })
+                      }
                     />
                   </View>
                 ))}
