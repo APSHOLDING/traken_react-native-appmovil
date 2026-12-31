@@ -440,6 +440,22 @@ export default function CreateOrderScreen({ navigation }: Props) {
       if (!checkDateAllowed(dateOut)) { setBlocked({ label: 'fecha de salida', date: dateOut }); return; }
     }
 
+    // Seguro anti-error de fecha: si la entrada NO es hoy (segun el reloj del telefono), se pide confirmar antes de crear.
+    if (dateIn !== todayISO(0)) {
+      const seguir = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          'Revisa las fechas',
+          `Hoy es ${formatDateDisplay(todayISO(0))}, pero la O.S. tiene entrada ${formatDateDisplay(dateIn)} y salida ${formatDateDisplay(dateOut)}. ¿Es correcto?`,
+          [
+            { text: 'Corregir', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Sí, crear', onPress: () => resolve(true) },
+          ],
+          { cancelable: false }
+        )
+      );
+      if (!seguir) return;
+    }
+
     setIsSaving(true);
     try {
       await doCreate();

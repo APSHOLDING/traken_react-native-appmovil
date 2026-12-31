@@ -33,6 +33,7 @@ export default function UpdateBanner() {
   const [autoApplying, setAutoApplying] = useState(false);
   const lastCheck = useRef(0);
   const checking = useRef(false);
+  const autoApplyingRef = useRef(false);
 
   /**
    * autoApply = true cuando la persona acaba de abrir la app o de volver a ella: aun no empieza a
@@ -85,6 +86,25 @@ export default function UpdateBanner() {
     };
   }, [checkForUpdate]);
 
+  // Si ya hay una actualizacion descargada y la persona esta en el menu de inicio (o en el login) sin nada pendiente de enviar,
+  // se aplica sola en cuanto llega ahi: asi nadie se queda con una version vieja por darle "Despues". Nunca en medio de una captura.
+  useEffect(() => {
+    if (!isUpdatePending || __DEV__) return;
+    const t = setInterval(async () => {
+      if (autoApplyingRef.current || !enPantallaSegura()) return;
+      if (await hasOutboxWork()) return;
+      autoApplyingRef.current = true;
+      setAutoApplying(true);
+      try {
+        await Updates.reloadAsync();
+      } catch (e) {
+        autoApplyingRef.current = false;
+        setAutoApplying(false);
+      }
+    }, 4000);
+    return () => clearInterval(t);
+  }, [isUpdatePending]);
+
   const restart = async () => {
     // Si esta en medio de una captura, se pide confirmar: reiniciar borra lo que no se haya guardado.
     if (!enPantallaSegura()) {
@@ -110,6 +130,7 @@ export default function UpdateBanner() {
         <Image source={require('../../assets/logo-traken.png')} style={styles.applyingLogo} resizeMode="contain" />
         <ActivityIndicator color={colors.teal} style={{ marginTop: 22 }} />
         <Text style={styles.applyingText}>Actualizando Traken…</Text>
+        <Text style={styles.applyingSub}>Instalando mejoras para que la app no falle. Son unos segundos.</Text>
       </View>
     );
   }
@@ -145,6 +166,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   applyingLogo: { width: 240, height: 130 },
+  applyingSub: { color: '#94a3b8', fontSize: 11.5, fontWeight: '600', marginTop: 6, paddingHorizontal: 30, textAlign: 'center' },
   applyingText: { color: '#64748b', fontSize: 13, fontWeight: '700', marginTop: 10 },
   wrap: {
     position: 'absolute',
